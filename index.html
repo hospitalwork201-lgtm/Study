@@ -788,7 +788,8 @@
         streak: 0,
         completedDays: 0,
         completedDates: {},
-        targetDays: 30,
+        targetDays: 56,
+        targetEndDate: addDaysKey(todayKey(), 55),
         dailyGoalMinutes: 360,
         rolloverSeconds: 0,
         rolloverNotice: [],
@@ -859,7 +860,10 @@
         streak: Number(src.streak) || 0,
         completedDays: Number(src.completedDays) || 0,
         completedDates: src.completedDates && typeof src.completedDates === 'object' ? { ...src.completedDates } : {},
-        targetDays: Math.max(1, Number(src.targetDays) || 30),
+        targetDays: Math.max(1, Number(src.targetDays) || 56),
+        targetEndDate: /^\d{4}-\d{2}-\d{2}$/.test(src.targetEndDate || '')
+          ? src.targetEndDate
+          : addDaysKey(todayKey(), Math.max(0, (Number(src.targetDays) || 56) - 1)),
         dailyGoalMinutes: Math.max(15, Number(src.dailyGoalMinutes) || 360),
         rolloverSeconds: Math.max(0, Number(src.rolloverSeconds) || 0),
         rolloverNotice: Array.isArray(src.rolloverNotice) ? src.rolloverNotice.filter(Boolean) : [],
@@ -902,6 +906,8 @@
       achFilter: 'all',
       achPage: 1,
       achSearch: '',
+      analyticsSubFilter: 'All',
+      analyticsSearch: '',
       pendingModalFiles: [],
       pendingBulkFiles: [],
       bulkTab: 'text',
@@ -992,20 +998,100 @@
       effectiveGoalSeconds() {
         return Math.max(60, (Number(this.state.dailyGoalMinutes) || 360) * 60) + (Number(this.state.rolloverSeconds) || 0);
       },
-      totalMins() { return Object.values(this.state.dailyHistory).reduce((a, b) => a + (Number(b) || 0), 0); },
-
-      updateLiveTargetTimeUI() {
-        const tmSec = this.todaySeconds();
-        const gmSec = this.effectiveGoalSeconds();
-        const pct = Math.min(100, Math.round((tmSec / Math.max(1, gmSec)) * 100));
-        const heroDisp = document.getElementById('hero-target-disp');
-        if (heroDisp) heroDisp.textContent = `${formatHHMMSS(tmSec)} / ${formatHHMMSS(gmSec)}`;
-        const heroBar = document.getElementById('hero-target-bar');
-        if (heroBar) heroBar.style.width = `${pct}%`;
-        const heroPct = document.getElementById('hero-target-pct');
-        if (heroPct) heroPct.textContent = `ယနေ့ တိုးတက်မှု: ${pct}%`;
-        const heroRem = document.getElementById('hero-target-rem');
-        if (heroRem) heroRem.textContent = `ကျန်ရှိချိန်: ${formatHHMMSS(Math.max(0, gmSec - tmSec))}`;
+      getDaysLeft() {
+        const endDate = this.state.targetEndDate || addDaysKey(todayKey(), Math.max(0, (Number(this.state.targetDays) || 56) - 1));
+        if (/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+          const [y1, m1, d1] = todayKey().split('-').map(Number);
+          const [y2, m2, d2] = endDate.split('-').map(Number);
+          const diff = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000) + 1;
+          return Math.max(0, diff);
+        }
+        return Math.max(0, (Number(this.state.targetDays) || 56) - (Number(this.state.completedDays) || 0));
+      },
+      getRealTimeRemaining() {
+        const nowMs = Date.now();
+        const endDateStr = this.state.targetEndDate || addDaysKey(todayKey(), Math.max(0, (Number(this.state.targetDays) || 56) - 1));
+        const targetMs = new Date(`${endDateStr}T23:59:59+06:30`).getTime();
+        const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
+        const days = Math.floor(diffSec / 86400);
+        const hours = Math.floor((diffSec % 86400) / 3600);
+        const mins = Math.floor((diffSec % 3600) / 60);
+        const secs = diffSec % 60;
+        return {
+          days,
+          hours,
+          mins,
+          secs,
+          diffSec,
+          formatted: `${days} ရက် ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+        };
+      },
+      openEditPlanModal() {
+        const curDays = Math.max(1, Number(this.state.targetDays) || 56);
+        const curEnd = this.state.targetEndDate || addDaysKey(todayKey(), curDays - 1);
+        this.modal(`
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold">🎯 စာကျက်မည့် ကာလ ပြင်ဆင်ရန်</h3>
+            <p class="text-xs opacity-75">စုစုပေါင်း ရက် (ဥပမာ- 56 ရက်) သို့မဟုတ် နောက်ဆုံးရက် (End Date) ကြိုက်ရာရွေးပြီး သတ်မှတ်နိုင်ပါသည်။</p>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              ${[30, 56, 60, 90, 100].map(d => `
+                <button type="button" onclick="app.applyPlanPresetDays(${d})" class="px-3 py-1.5 rounded-xl glass font-bold hover:bg-emerald-500/20 transition">${d} ရက်</button>
+              `).join('')}
+            </div>
+            <form onsubmit="app.savePlanForm(event)" class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block">
+                  <span class="opacity-75 font-bold">စုစုပေါင်း ရက်</span>
+                  <input id="plan-days-in" name="targetDays" type="number" min="1" max="3650" value="${curDays}"
+                    oninput="app.syncPlanEndFromDays(this.value)"
+                    class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/25 font-bold outline-none focus:border-emerald-500">
+                </label>
+                <label class="block">
+                  <span class="opacity-75 font-bold">နောက်ဆုံးရက် (End Date)</span>
+                  <input id="plan-end-in" name="targetEndDate" type="date" value="${escapeHtml(curEnd)}"
+                    oninput="app.syncPlanDaysFromEnd(this.value)"
+                    class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-sky-500/25 font-bold outline-none focus:border-sky-500">
+                </label>
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl glass font-bold">ပယ်ဖျက်မည်</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">သိမ်းဆည်းမည်</button>
+              </div>
+            </form>
+          </div>
+        `);
+      },
+      applyPlanPresetDays(days) {
+        const dIn = document.getElementById('plan-days-in');
+        if (dIn) dIn.value = String(days);
+        this.syncPlanEndFromDays(days);
+      },
+      syncPlanEndFromDays(val) {
+        const d = Math.max(1, parseInt(val, 10) || 1);
+        const eIn = document.getElementById('plan-end-in');
+        if (eIn) eIn.value = addDaysKey(todayKey(), d - 1);
+      },
+      syncPlanDaysFromEnd(dateStr) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '')) return;
+        const [y1, m1, d1] = todayKey().split('-').map(Number);
+        const [y2, m2, d2] = dateStr.split('-').map(Number);
+        const diff = Math.max(1, Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000) + 1);
+        const dIn = document.getElementById('plan-days-in');
+        if (dIn) dIn.value = String(diff);
+      },
+      savePlanForm(e) {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const days = Math.max(1, parseInt(fd.get('targetDays'), 10) || 56);
+        const endDate = /^\d{4}-\d{2}-\d{2}$/.test(String(fd.get('targetEndDate') || ''))
+          ? String(fd.get('targetEndDate'))
+          : addDaysKey(todayKey(), days - 1);
+        this.state.targetDays = days;
+        this.state.targetEndDate = endDate;
+        this.save();
+        this.closeModal();
+        this.switchTab(this.tab);
+        this.toast(`စာကျက်မည့် ကာလ ${days} ရက် (${endDate} ထိ) သိမ်းဆည်းပြီးပါပြီ`);
       },
       totalMins() { return Object.values(this.state.dailyHistory).reduce((a, b) => a + (Number(b) || 0), 0); },
 
@@ -1234,6 +1320,11 @@
           if (mc) mc.textContent = shortT + ' MMT';
           const md = document.getElementById('mmt-date');
           if (md) md.textContent = d + ' (မြန်မာစံတော်ချိန်)';
+          const cdEl = document.getElementById('top-countdown-text');
+          if (cdEl) {
+            const rt = this.getRealTimeRemaining();
+            cdEl.textContent = rt.diffSec > 0 ? `${rt.formatted} ကျန်ရှိတော့သည်` : 'ပန်းတိုင်ရက်သို့ ရောက်ရှိပါပြီ!';
+          }
           ticks++;
           if (ticks % 60 === 0) this.checkDayRollover();
         };
@@ -1452,7 +1543,8 @@
         const gmSec = this.effectiveGoalSeconds();
         const gm = Math.round(gmSec / 60);
         const pct = Math.min(100, Math.round((tmSec / Math.max(1, gmSec)) * 100));
-        const daysLeft = Math.max(0, this.state.targetDays - this.state.completedDays);
+        const endDate = this.state.targetEndDate || addDaysKey(todayKey(), Math.max(0, this.state.targetDays - 1));
+        const daysLeft = this.getDaysLeft();
         const totalTargetHours = ((this.state.targetDays * this.state.dailyGoalMinutes) / 60).toFixed(0);
         const doneHours = (this.totalMins() / 60).toFixed(1);
         const planPct = Math.min(100, Math.round((this.state.completedDays / Math.max(1, this.state.targetDays)) * 100));
@@ -1515,16 +1607,31 @@
                   <span class="text-xl">💾</span>
                   <div>
                     <p class="font-bold text-amber-700 dark:text-amber-300">အပတ်စဉ် Backup သတိပေးချက်</p>
-                    <p class="opacity-80 mt-0.5">ဒေတာနှင့် Upload ဖိုင်များ မဆုံးရှုံးစေရန် Save Code သို့မဟုတ် JSON Backup ထုတ်သိမ်းထားပါ။</p>
+                    <p class="opacity-80 mt-0.5">ဒေတာနှင့် ပုံ/ဖိုင်များ မဆုံးရှုံးစေရန် Save Code သို့မဟုတ် Backup JSON ထုတ်သိမ်းထားပါ။</p>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" onclick="app.openSaveCodeModal('save')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">🔑 Save Code</button>
+                  <button type="button" onclick="app.openSaveCodeModal('save')" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white font-bold shadow">🔑 Save Code</button>
                   <button type="button" onclick="app.exportJSON(true)" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white font-bold shadow">Backup ထုတ်မည်</button>
                   <button type="button" onclick="app.snoozeBackupReminder()" class="px-3 py-2 rounded-xl glass font-bold">၃ ရက်ရွှေ့မည်</button>
                 </div>
               </div>
             ` : ''}
+
+            <!-- Prominent Top Countdown Banner (e.g., 56 ရက် 04:07:15 ကျန်ရှိနေသေးသည်) -->
+            <div class="glass rounded-3xl p-5 md:p-6 border border-emerald-500/40 bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-sky-500/20 text-center space-y-2 shadow-lg">
+              <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>စာကျက်မည့် ကာလ လက်ကျန်အချိန်</span>
+              </div>
+              <div id="top-countdown-text" class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-wide text-emerald-800 dark:text-emerald-100 tabular-nums">
+                ${daysLeft === 0 ? `ပန်းတိုင်ပြည့်! • ${formatHHMMSS(Math.max(0, gmSec - tmSec))}` : `${daysLeft} ရက် ${formatHHMMSS(Math.max(0, gmSec - tmSec))} ကျန်ရှိနေသေးသည်`}
+              </div>
+              <p class="text-[11px] opacity-80">
+                နောက်ဆုံးရက် (End Date): <b>${escapeHtml(endDate)}</b> • စုစုပေါင်း <b>${this.state.targetDays} ရက်</b>
+                <button type="button" onclick="app.openEditPlanModal()" class="ml-2 underline font-bold text-sky-600 dark:text-sky-300 hover:opacity-80">✏️ ပြင်မည်</button>
+              </p>
+            </div>
 
             <!-- Hero Daily Goal -->
             <div class="glass rounded-3xl p-6 space-y-4">
@@ -1544,33 +1651,6 @@
               <div class="flex justify-between text-[11px] opacity-75">
                 <span id="hero-target-pct">ယနေ့ တိုးတက်မှု: ${pct}%</span>
                 <span id="hero-target-rem" class="tabular-nums">ကျန်ရှိချိန်: ${formatHHMMSS(Math.max(0, gmSec - tmSec))}</span>
-              </div>
-            </div>
-
-            <!-- 14-Day Daily Streak Calendar -->
-            <div class="glass rounded-3xl p-5 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2">
-                  <span class="text-lg">🔥</span>
-                  <h3 class="font-bold text-sm">ရက်ဆက် စာကျက်မှတ်တမ်း (Streak: ${this.state.streak || 0} ရက်)</h3>
-                </div>
-                <div class="flex items-center gap-3 text-[10px] font-bold">
-                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> ပြီးမြောက်</span>
-                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/75"></span> မပြည့်သေး</span>
-                </div>
-              </div>
-              <div class="grid grid-cols-7 sm:grid-cols-14 gap-1.5">
-                ${streakDays.map(d => `
-                  <div title="${d.dk}: ${d.mins} မိနစ်"
-                    class="flex flex-col items-center justify-center py-2 rounded-xl border text-[10px] font-bold transition ${
-                      d.completed
-                        ? 'bg-emerald-500/25 border-emerald-500/60 text-emerald-700 dark:text-emerald-200'
-                        : 'bg-rose-500/18 border-rose-500/45 text-rose-700 dark:text-rose-300'
-                    } ${d.isToday ? 'ring-2 ring-amber-400' : ''}">
-                    <span>${d.dayNum}</span>
-                    <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${d.completed ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
-                  </div>
-                `).join('')}
               </div>
             </div>
 
@@ -1604,93 +1684,108 @@
               </div>
             </div>
 
-            <!-- Today's Schedule Snapshot with Subject & Period Filter Chips -->
-            <div class="glass rounded-3xl p-6 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-3">
+            <!-- 14-Day Daily Streak Calendar -->
+            <div class="glass rounded-3xl p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="font-bold text-lg">📖 သင်ခန်းစာများ & ယနေ့ အချိန်ဇယား</h3>
-                  <p class="text-xs opacity-70">▶ နှိပ်၍ အချိန်စတင်နိုင်ပြီး ။ နှိပ်၍ အချိန်ရပ်နိုင်ပါသည်</p>
+                  <h3 class="font-bold text-base">🔥 ၁၄ ရက် စာကျက်မှတ်တမ်း (Streak: ${this.state.streak || 0} ရက်)</h3>
+                  <p class="text-[11px] opacity-70">ရည်မှန်းချက်ပြည့်သောရက်: အစိမ်းရောင် • မပြည့်သေးသောရက်: အနီရောင်</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-bold">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ပြည့်</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> မပြည့်</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-7 sm:grid-cols-14 gap-1.5">
+                ${streakDays.map(sd => `
+                  <div title="${escapeHtml(sd.dk)} (${sd.mins}m)"
+                    class="h-10 rounded-xl border text-[11px] font-bold flex flex-col items-center justify-center ${sd.completed ? 'bg-emerald-500/25 border-emerald-500/60 text-emerald-700 dark:text-emerald-200' : 'bg-rose-500/18 border-rose-500/45 text-rose-700 dark:text-rose-300'} ${sd.isToday ? 'ring-2 ring-white' : ''}">
+                    <span>${sd.dayNum}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Dashboard Lessons Quick Filter & Cards -->
+            <div class="glass rounded-3xl p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-lg">📖 လေ့လာရန် သင်ခန်းစာများ</h3>
+                  <p class="text-xs opacity-70">ဘာသာရပ်နှင့် အချိန်ပိုင်းအလိုက် အမြန်စစ်ထုတ်ပြီး စတင်လေ့လာနိုင်ပါသည်</p>
                 </div>
                 <div class="flex flex-wrap gap-2 text-xs">
-                  <button type="button" onclick="app.openAddLesson()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ်</button>
-                  <button type="button" onclick="app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">အားလုံးကြည့်မည် →</button>
+                  <button type="button" onclick="app.openAddLesson()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ အသစ်ထည့်မည်</button>
+                  <button type="button" onclick="app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">အားလုံးကြည့် →</button>
                 </div>
               </div>
 
+              <!-- Subject Filter Chips -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="app.dashFilter='All';app.switchTab('dashboard')"
+                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashFilter === 'All' ? 'bg-emerald-600 text-white shadow' : 'glass'}">အားလုံး</button>
+                ${LESSON_SUBJECTS.map(sub => {
+                  const active = this.dashFilter === sub;
+                  return `<button type="button" onclick="app.dashFilter='${sub}';app.switchTab('dashboard')"
+                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${active ? 'text-white shadow' : 'glass'}"
+                    style="${active ? `background:${LESSON_COLORS[sub]}` : ''}">${sub}</button>`;
+                }).join('')}
+              </div>
+
+              <!-- Period Filter Chips -->
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="app.dashPeriodFilter='all';app.switchTab('dashboard')"
-                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">အားလုံး</button>
+                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">အချိန်ပိုင်း အားလုံး</button>
                 ${PERIODS.map(p => `
                   <button type="button" onclick="app.dashPeriodFilter='${p.id}';app.switchTab('dashboard')"
                     class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${p.label}</button>
                 `).join('')}
               </div>
 
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="app.dashFilter='All';app.switchTab('dashboard')"
-                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashFilter === 'All' ? 'bg-emerald-600 text-white shadow' : 'glass'}">
-                  All (${this.state.lessonsLog.length})
-                </button>
-                ${LESSON_SUBJECTS.map(sub => {
-                  const cnt = this.state.lessonsLog.filter(l => l.subject === sub).length;
-                  const active = this.dashFilter === sub;
-                  return `
-                    <button type="button" onclick="app.dashFilter='${sub}';app.switchTab('dashboard')"
-                      class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${active ? 'text-white shadow' : 'glass'}"
-                      style="${active ? `background:${LESSON_COLORS[sub]}` : ''}">
-                      ${sub} (${cnt})
-                    </button>`;
-                }).join('')}
-              </div>
-
               ${filteredLessons.length ? `
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   ${filteredLessons.map(l => {
-                    const { pct: lp, doneSec, totalSec } = this.lessonProgress(l);
-                    const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
-                    const pm = getPeriodMeta(l.period);
+                    const { pct, doneSec, totalSec } = this.lessonProgress(l);
                     const running = this.isLessonTimerRunning(l.id);
-                    const col = getSubjectColor(l.subject);
+                    const pm = getPeriodMeta(l.period);
+                    const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
                     return `
-                      <div class="rounded-2xl p-4 bg-black/5 dark:bg-black/25 border ${l.mastered ? 'border-emerald-500/45' : 'border-emerald-500/15'} hover:border-emerald-400/50 space-y-2.5 transition">
-                        <div class="flex items-start justify-between gap-2 text-xs">
-                          <div class="flex items-start gap-2 min-w-0">
-                            <input type="checkbox" ${l.mastered ? 'checked' : ''} onclick="app.toggleLessonMastered('${escapeHtml(l.id)}');app.switchTab('dashboard')"
-                              class="w-4 h-4 mt-0.5 accent-emerald-500 rounded cursor-pointer shrink-0">
-                            <div onclick="app.openLessonFromDashboard('${escapeHtml(l.id)}')" class="cursor-pointer min-w-0">
-                              <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white shrink-0" style="background:${escapeHtml(col)}">${escapeHtml(l.subject)}</span>
-                                <span class="font-bold text-sm truncate ${l.mastered ? 'opacity-80' : ''}">${escapeHtml(l.title)}</span>
-                              </div>
-                              <div class="flex flex-wrap gap-1 mt-1 text-[10px]">
-                                <span class="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300 font-bold">${pm.label}</span>
-                                ${ch ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500">${escapeHtml(ch)}</span>` : ''}
-                                ${num ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-500">${escapeHtml(num)}</span>` : ''}
-                                <span class="px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 opacity-75">${escapeHtml(l.date)}</span>
-                              </div>
+                      <div class="rounded-2xl p-4 bg-black/5 dark:bg-black/25 border border-emerald-500/15 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <button type="button" onclick="app.openLessonFromDashboard('${escapeHtml(l.id)}')" class="text-left min-w-0 flex-1 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${escapeHtml(getSubjectColor(l.subject))}">${escapeHtml(l.subject)}</span>
+                              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300">${pm.label}</span>
+                              ${ch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">${escapeHtml(ch)}</span>` : ''}
+                              ${num ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-sky-300">${escapeHtml(num)}</span>` : ''}
                             </div>
-                          </div>
-                          <div class="flex items-center gap-1 shrink-0">
+                            <p class="font-bold text-sm truncate">${escapeHtml(l.title)}</p>
+                          </button>
+                          <button type="button" onclick="app.toggleLessonMastered('${escapeHtml(l.id)}');app.switchTab('dashboard')"
+                            title="${l.mastered ? 'ပြန်လှန်ရန် ပြောင်းမည်' : 'ပြီးမြောက်ကြောင်း မှတ်မည်'}"
+                            class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 border transition ${l.mastered ? 'bg-emerald-500 border-emerald-400 text-white' : 'border-emerald-500/35 hover:bg-emerald-500/15'}">
+                            ${l.mastered ? '✓' : ''}
+                          </button>
+                        </div>
+
+                        <div class="h-1.5 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden">
+                          <div data-les-bar="${escapeHtml(l.id)}" class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background:${escapeHtml(getSubjectColor(l.subject))}"></div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <span class="opacity-70">📅 ${escapeHtml(l.date)} • <b data-les-pct="${escapeHtml(l.id)}" class="tabular-nums">${pct}%</b></span>
+                          <div class="flex items-center gap-1.5">
                             <button type="button" data-les-btn="${escapeHtml(l.id)}" onclick="app.startOrToggleLessonTimer('${escapeHtml(l.id)}')"
                               class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold tabular-nums hover:bg-emerald-500/30 transition ${running ? 'animate-pulse' : ''}">${running ? '။' : '▶'} ${formatHHMMSS(doneSec)}/${formatHHMMSS(totalSec)}</button>
                             <button type="button" onclick="app.addQuickMinutes('${escapeHtml(l.id)}',5)"
                               class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold hover:bg-sky-500/25 transition">+5m</button>
                           </div>
                         </div>
-                        <div class="h-2 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden">
-                          <div data-les-bar="${escapeHtml(l.id)}" class="h-full rounded-full transition-all duration-300" style="width:${lp}%;background:${escapeHtml(col)}"></div>
-                        </div>
-                        <div class="flex justify-between text-[10px] opacity-70">
-                          <span>${l.mastered ? '✅ ပြီးမြောက်ပြီး' : 'လေ့လာဆဲ'}</span>
-                          <span data-les-pct="${escapeHtml(l.id)}" class="font-bold tabular-nums">${lp}%</span>
-                        </div>
                       </div>`;
                   }).join('')}
                 </div>
               ` : `
-                <div class="rounded-2xl p-8 bg-black/5 dark:bg-black/20 text-center space-y-3 text-xs">
-                  <p class="opacity-75">${this.state.lessonsLog.length ? 'ရွေးထားသော ဘာသာရပ်/အချိန်ပိုင်းအတွက် သင်ခန်းစာ မရှိပါ' : 'သင်ခန်းစာ မှတ်တမ်း မထည့်ရသေးပါ'}</p>
-                  <button type="button" onclick="app.openAddLesson()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ် ထည့်ရန်</button>
+                <div class="rounded-2xl p-6 bg-black/5 dark:bg-black/20 text-center text-xs opacity-70">
+                  သင်ခန်းစာ မရှိသေးပါ — “+ အသစ်ထည့်မည်” ကို နှိပ်ပြီး စတင်ထည့်သွင်းနိုင်ပါသည်
                 </div>
               `}
             </div>
@@ -1698,107 +1793,120 @@
         `;
       },
 
-      /* =====================================================================
-       - VIEW: TIMER (Cascading Subject -> Lesson Selector + Quick Presets)
-       - ===================================================================== */
+      selectAnalyticsSubject(sub) {
+        this.analyticsSubFilter = (this.analyticsSubFilter === sub) ? 'All' : sub;
+        this.switchTab('analytics');
+        setTimeout(() => {
+          const el = document.getElementById('analytics-completed-archive');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
+      },
+
+      updateLiveTargetTimeUI() {
+        const tmSec = this.todaySeconds();
+        const gmSec = this.effectiveGoalSeconds();
+        const pct = Math.min(100, Math.round((tmSec / Math.max(1, gmSec)) * 100));
+        const remSec = Math.max(0, gmSec - tmSec);
+        const disp = document.getElementById('hero-target-disp');
+        if (disp) disp.textContent = `${formatHHMMSS(tmSec)} / ${formatHHMMSS(gmSec)}`;
+        const bar = document.getElementById('hero-target-bar');
+        if (bar) bar.style.width = `${pct}%`;
+        const pctEl = document.getElementById('hero-target-pct');
+        if (pctEl) pctEl.textContent = `ယနေ့ တိုးတက်မှု: ${pct}%`;
+        const remEl = document.getElementById('hero-target-rem');
+        if (remEl) remEl.textContent = `ကျန်ရှိချိန်: ${formatHHMMSS(remSec)}`;
+      },
+
       viewTimer() {
         const isToday = this.timer.mode === 'today';
         const isRest = this.timer.pomodoroEnabled && this.timer.breakPhase === 'rest';
-        const circ = 2 * Math.PI * 92;
-
         const activeDate = this.timer.activeDate || todayKey();
         const activeSub = this.timer.activeSubjectName || 'Myanmar';
         const activePeriod = this.timer.activePeriod || 'all';
         const matchingLessons = this.state.lessonsLog.filter(l => {
           if (l.subject !== activeSub) return false;
-          if (l.date !== activeDate) return false;
+          if (activeDate && l.date !== activeDate) return false;
           if (activePeriod !== 'all' && l.period !== activePeriod) return false;
           return true;
         });
-        const activeLesson = this.timer.activeLessonId ? matchingLessons.find(l => l.id === this.timer.activeLessonId) || null : null;
-        const progTarget = activeLesson ? this.lessonProgress(activeLesson) : null;
-
-        const sounds = [
+        const circ = 2 * Math.PI * 92;
+        const soundTypes = [
           { id: 'rain', label: '🌧 မိုးသံ' },
           { id: 'white', label: '🌬 White Noise' },
-          { id: 'flute', label: '🎶 ပုလွေသံ' },
+          { id: 'flute', label: '🪈 ပုလွေသံ' },
           { id: 'ocean', label: '🌊 လှိုင်းသံ' },
           { id: 'fireplace', label: '🔥 မီးဖိုသံ' }
         ];
 
         return `
           <div class="max-w-2xl mx-auto space-y-5">
-            <div class="glass rounded-3xl p-6 md:p-8 text-center space-y-5">
+            <div class="glass rounded-3xl p-6 md:p-8 text-center space-y-6">
               <!-- Mode Toggle -->
               <div class="flex flex-wrap items-center justify-center gap-2">
-                <button type="button" onclick="app.setTimerMode('today')" class="px-4 py-2 rounded-xl text-xs font-bold transition ${isToday ? 'bg-emerald-600 text-white shadow' : 'glass'}">
+                <button type="button" onclick="app.setTimerMode('today')"
+                  class="px-4 py-2 rounded-xl text-xs font-bold transition ${isToday ? 'bg-emerald-600 text-white shadow' : 'glass'}">
                   📅 TODAY (တစ်ရက်ကျန်ချိန်)
                 </button>
-                <button type="button" onclick="app.setTimerMode('lesson')" class="px-4 py-2 rounded-xl text-xs font-bold transition ${!isToday ? 'bg-emerald-600 text-white shadow' : 'glass'}">
+                <button type="button" onclick="app.setTimerMode('lesson')"
+                  class="px-4 py-2 rounded-xl text-xs font-bold transition ${!isToday ? 'bg-emerald-600 text-white shadow' : 'glass'}">
                   📖 LESSON (သင်ခန်းစာအချိန်)
                 </button>
               </div>
 
-              <!-- Cascading Date -> Period -> Subject -> Chapter/Lesson Selector -->
               ${!isToday ? `
-                <div class="space-y-2.5">
-                  <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
-                    <div class="flex items-center gap-1.5">
-                      <span class="opacity-70 font-bold">📅</span>
-                      <input type="date" value="${escapeHtml(activeDate)}" onchange="app.onTimerDateSelect(this.value)"
-                        class="px-3 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-amber-500/35 font-bold text-amber-700 dark:text-amber-300 outline-none">
-                      ${activeDate !== todayKey() ? `<button type="button" onclick="app.onTimerDateSelect('${todayKey()}')" class="px-2.5 py-2 rounded-xl glass text-[10px] font-bold">ယနေ့</button>` : ''}
-                    </div>
-
+                <!-- Date / Subject / Period / Chapter Cascading Selectors -->
+                <div class="space-y-2.5 text-xs">
+                  <div class="flex flex-wrap items-center justify-center gap-2">
+                    <input type="date" value="${escapeHtml(activeDate)}" onchange="app.onTimerDateSelect(this.value)"
+                      class="px-3 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-emerald-500/30 font-bold outline-none">
+                    <button type="button" onclick="app.onTimerDateSelect('${todayKey()}')"
+                      class="px-3 py-2 rounded-xl glass font-bold hover:bg-emerald-500/15 transition">ယနေ့</button>
                     <select onchange="app.onTimerSubjectSelect(this.value)"
                       class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-emerald-500/30 font-bold text-emerald-700 dark:text-emerald-300 outline-none">
                       ${LESSON_SUBJECTS.map(sub => `<option value="${sub}" ${activeSub === sub ? 'selected' : ''}>${sub}</option>`).join('')}
                     </select>
-
                     <select onchange="app.onTimerPeriodSelect(this.value)"
                       class="px-3 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-teal-500/30 font-bold text-teal-700 dark:text-teal-300 outline-none">
-                      <option value="all" ${activePeriod === 'all' ? 'selected' : ''}>အချိန်ပိုင်း: အားလုံး</option>
+                      <option value="all" ${activePeriod === 'all' ? 'selected' : ''}>အချိန်ပိုင်း အားလုံး</option>
                       ${PERIODS.map(p => `<option value="${p.id}" ${activePeriod === p.id ? 'selected' : ''}>${p.label}</option>`).join('')}
                     </select>
                   </div>
 
-                  <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-center gap-2">
                     ${matchingLessons.length > 0 ? `
                       <select onchange="app.onTimerLessonSelect(this.value)"
-                        class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-sky-500/30 font-bold text-sky-700 dark:text-sky-300 outline-none max-w-[300px]">
-                        <option value="" ${!activeLesson ? 'selected' : ''}>📚 ဘာသာရပ်အတိုင်းပဲ (${escapeHtml(activeSub)})</option>
+                        class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-sky-500/30 font-bold text-sky-700 dark:text-sky-300 outline-none max-w-full">
+                        <option value="" ${!this.timer.activeLessonId ? 'selected' : ''}>📚 ဘာသာရပ်အတိုင်းပဲ (${escapeHtml(activeSub)})</option>
                         ${matchingLessons.map(l => {
                           const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
-                          const label = [l.title, ch, num].filter(Boolean).join(' • ');
-                          return `<option value="${escapeHtml(l.id)}" ${activeLesson && activeLesson.id === l.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                          const lbl = [l.title, ch, num].filter(Boolean).join(' • ');
+                          return `<option value="${escapeHtml(l.id)}" ${this.timer.activeLessonId === l.id ? 'selected' : ''}>${escapeHtml(lbl)}</option>`;
                         }).join('')}
                       </select>
                     ` : `
-                      <span class="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] opacity-80">
-                        ${escapeHtml(activeDate)} တွင် အခန်းမရှိပါ (${escapeHtml(activeSub)} အတိုင်းသွားမည်)
+                      <span class="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] opacity-80">
+                        ဤရက်တွင် ${escapeHtml(activeSub)} အခန်းမရှိပါ (ဘာသာရပ်အတိုင်းပဲ သွားမည်)
                       </span>
-                      <button type="button" onclick="app.openAddLesson('${escapeHtml(activeSub)}','${escapeHtml(activeDate)}')" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold text-[11px] hover:bg-sky-500/30 transition">
-                        + အခန်းထည့်မည်
-                      </button>
+                      <button type="button" onclick="app.openAddLesson('${escapeHtml(activeSub)}','${escapeHtml(activeDate)}')"
+                        class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ အခန်းထည့်မည်</button>
                     `}
                   </div>
                 </div>
-
-                ${!activeLesson && !this.timer.pomodoroEnabled ? `
-                  <div class="flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
-                    <span class="opacity-65 mr-1">အချိန်ရွေးရန်:</span>
-                    ${[15, 30, 45, 60].map(m => {
-                      const active = Math.round(this.timer.totalSeconds / 60) === m;
-                      return `<button type="button" onclick="app.setTimerPresetMinutes(${m})" class="px-3 py-1 rounded-lg font-bold transition ${active ? 'bg-emerald-600 text-white shadow' : 'glass hover:bg-emerald-500/15'}">${m}m</button>`;
-                    }).join('')}
-                    <input type="number" min="1" max="360" placeholder="မိနစ်"
-                      onchange="if(this.value>0) app.setTimerPresetMinutes(parseInt(this.value,10))"
-                      class="w-16 px-2 py-1 rounded-lg bg-black/15 dark:bg-forest-900 border border-emerald-500/25 font-bold text-center outline-none">
-                  </div>
-                ` : ''}
               ` : ''}
 
-              <!-- Pomodoro & Tick Sound Toggles -->
+              <!-- Quick Time Presets + Custom Minutes -->
+              <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs">
+                <span class="opacity-70 font-bold mr-1">အချိန်ရွေးရန်:</span>
+                ${[15, 30, 45, 60].map(m => `
+                  <button type="button" onclick="app.setTimerPresetMinutes(${m})"
+                    class="px-3 py-1.5 rounded-xl font-bold transition ${Math.round(this.timer.totalSeconds / 60) === m && !this.timer.pomodoroEnabled ? 'bg-emerald-600 text-white shadow' : 'glass hover:bg-emerald-500/15'}">${m}m</button>
+                `).join('')}
+                <input type="number" min="1" max="600" placeholder="မိနစ်"
+                  onchange="if(this.value>0) app.setTimerPresetMinutes(parseInt(this.value,10))"
+                  class="w-16 px-2 py-1.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/25 text-center font-bold outline-none focus:border-emerald-500">
+              </div>
+
+              <!-- Pomodoro & Ticking Controls -->
               <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
                 <button type="button" onclick="app.togglePomodoro(${!this.timer.pomodoroEnabled})"
                   class="px-3.5 py-1.5 rounded-full font-bold border transition ${this.timer.pomodoroEnabled ? 'bg-rose-500/20 border-rose-500/40 text-rose-600 dark:text-rose-300' : 'glass opacity-80'}">
@@ -1816,75 +1924,56 @@
                 ` : ''}
               </div>
 
-              <!-- Click-to-Start/Pause Circular SVG Timer Ring -->
-              <div class="flex flex-col items-center gap-2">
-                <button
-                  type="button"
-                  onclick="app.toggleTimer()"
-                  title="အချိန်အကွက်ကို နှိပ်၍ စ/ရပ် နိုင်သည်"
-                  class="timer-ring-btn relative w-60 h-60 mx-auto rounded-full flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-emerald-500/30"
-                >
-                  <svg class="w-60 h-60" viewBox="0 0 220 220">
-                    <defs>
-                      <linearGradient id="tGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="${isRest ? '#38bdf8' : '#34d399'}" />
-                        <stop offset="100%" stop-color="${isRest ? '#6366f1' : '#0d9488'}" />
-                      </linearGradient>
-                    </defs>
-                    <circle cx="110" cy="110" r="92" fill="none" stroke="currentColor" stroke-width="10" class="text-emerald-500/15" />
-                    <circle id="t-ring" cx="110" cy="110" r="92" fill="none" stroke="url(#tGrad)" stroke-width="10" stroke-linecap="round"
-                      stroke-dasharray="${circ}" stroke-dashoffset="0"
-                      transform="rotate(-90 110 110)" style="transition: stroke-dashoffset 0.35s linear;" />
-                  </svg>
-                  <div class="absolute inset-0 flex flex-col items-center justify-center">
-                    <div id="t-disp" class="text-3xl md:text-4xl font-bold tracking-wider tabular-nums ${isRest ? 'text-sky-500 dark:text-sky-300' : 'text-emerald-600 dark:text-emerald-300'}">00:00:00</div>
-                    <p id="t-stat" class="text-[11px] opacity-75 mt-1.5 font-bold">နှိပ်၍ စတင်မည်</p>
-                  </div>
-                </button>
-                <p class="text-[11px] opacity-60">အချိန်အကွက်ကို နှိပ်၍ စ/ရပ် နိုင်သည်</p>
-              </div>
-
-              ${!isToday && activeLesson && progTarget ? `
-                <div class="max-w-sm mx-auto space-y-1 text-left">
-                  <div class="flex justify-between text-[11px] opacity-80">
-                    <span>${escapeHtml(activeLesson.title)} တိုးတက်မှု</span>
-                    <span data-les-pct="${escapeHtml(activeLesson.id)}" class="font-bold tabular-nums">${progTarget.pct}%</span>
-                  </div>
-                  <div class="h-2 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden">
-                    <div data-les-bar="${escapeHtml(activeLesson.id)}" class="h-full rounded-full transition-all duration-300" style="width:${progTarget.pct}%;background:${escapeHtml(getSubjectColor(activeLesson.subject))}"></div>
-                  </div>
+              <!-- Click-to-Start/Pause Circular HH:MM:SS Ring -->
+              <button type="button" onclick="app.toggleTimer()"
+                title="နှိပ်၍ စတင် / ခေတ္တရပ်မည်"
+                class="timer-ring-btn relative w-56 h-56 mx-auto flex items-center justify-center rounded-full focus:outline-none">
+                <svg class="w-56 h-56" viewBox="0 0 220 220">
+                  <defs>
+                    <linearGradient id="tGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="${isRest ? '#38bdf8' : '#34d399'}" />
+                      <stop offset="100%" stop-color="${isRest ? '#6366f1' : '#0d9488'}" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="110" cy="110" r="92" fill="none" stroke="currentColor" stroke-width="10" class="text-emerald-500/15" />
+                  <circle id="t-ring" cx="110" cy="110" r="92" fill="none" stroke="url(#tGrad)" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="${circ}" stroke-dashoffset="0"
+                    transform="rotate(-90 110 110)" style="transition: stroke-dashoffset 0.35s linear;" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center px-4">
+                  <div id="t-disp" class="text-3xl md:text-4xl font-bold tracking-wider tabular-nums ${isRest ? 'text-sky-500 dark:text-sky-300' : 'text-emerald-600 dark:text-emerald-300'}">${formatHHMMSS(this.timer.secondsLeft)}</div>
+                  <p id="t-stat" class="text-[11px] opacity-70 mt-1.5">${this.timer.running ? 'အာရုံစိုက်နေပါသည် (နှိပ်၍ ရပ်)' : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်'}</p>
                 </div>
-              ` : ''}
+              </button>
 
-              <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-                <button type="button" onclick="app.resetTimer()" class="px-5 py-3 rounded-2xl bg-emerald-500/15 font-bold text-xs hover:bg-emerald-500/25 transition">
+              <!-- Secondary Controls -->
+              <div class="flex flex-wrap items-center justify-center gap-3">
+                <button type="button" onclick="app.resetTimer()" class="px-5 py-2.5 rounded-2xl bg-emerald-500/15 font-bold text-xs">
                   ↺ ပြန်စမည်
                 </button>
-                <button type="button" onclick="app.finishTimerEarly()" class="px-5 py-3 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold text-xs hover:bg-amber-500/30 transition">
+                <button type="button" onclick="app.finishTimerEarly()" class="px-5 py-2.5 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold text-xs">
                   ✓ ပြီးဆုံးမှတ်မည်
                 </button>
               </div>
             </div>
 
-            <!-- Offline Ambient Audio Engine (5 Sounds) -->
+            <!-- Offline Ambient Sounds (5 Types) -->
             <div class="glass rounded-3xl p-5 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                   <span class="text-xl">🎧</span>
                   <div>
                     <h4 class="font-bold text-sm">နောက်ခံအသံ (Offline)</h4>
-                    <p class="text-[11px] opacity-70">အာရုံစိုက်စေမည့် သဘာဝအသံ နှင့် ပုလွေသံ</p>
+                    <p class="text-[11px] opacity-70">အာရုံစိုက်စေမည့် အသံ ၅ မျိုး</p>
                   </div>
                 </div>
-                <div class="flex items-center gap-2 text-xs">
-                  <span class="opacity-70">🔊</span>
-                  <input type="range" min="0" max="1" step="0.05" value="${audio.vol}" oninput="audio.setVol(this.value)" class="w-24 accent-emerald-500">
-                </div>
+                <input type="range" min="0" max="1" step="0.05" value="${audio.vol}" oninput="audio.setVol(this.value)" class="w-24 accent-emerald-500">
               </div>
-              <div class="flex flex-wrap gap-2 text-xs">
-                ${sounds.map(sn => {
-                  const active = audio.playing && audio.type === sn.id;
-                  return `<button type="button" onclick="audio.toggle('${sn.id}');app.switchTab('timer')" class="px-3.5 py-2 rounded-xl font-bold transition ${active ? 'bg-emerald-600 text-white shadow' : 'bg-emerald-500/15 hover:bg-emerald-500/25'}">${sn.label}</button>`;
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                ${soundTypes.map(st => {
+                  const active = audio.playing && audio.type === st.id;
+                  return `<button type="button" onclick="audio.toggle('${st.id}');app.switchTab('timer')"
+                    class="px-3.5 py-2 rounded-xl font-bold transition ${active ? 'bg-emerald-600 text-white shadow' : 'bg-emerald-500/15 hover:bg-emerald-500/25'}">${st.label}</button>`;
                 }).join('')}
               </div>
             </div>
@@ -1892,47 +1981,61 @@
         `;
       },
 
-      /* =====================================================================
-       - VIEW: LESSONS (All, Today, Tomorrow, By Date Calendar)
-       - ===================================================================== */
       viewLessons() {
-        const sv = this.lessonScheduleView;
+        const sv = this.lessonScheduleView || 'all';
+        const periodFilter = this.lessonPeriodFilter || 'all';
+        const tk = todayKey();
+        const tmw = tomorrowKey();
         return `
           <div class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 class="text-2xl font-bold">📖 လေ့လာခဲ့သော သင်ခန်းစာများ</h2>
-                <p class="text-xs opacity-70">ခေါင်းစဉ်တူများကို တစ်စုတည်း စုစည်းထားပြီး ရက်အလိုက် အချိန်ဇယား စီမံနိုင်ပါသည်</p>
+                <h2 class="text-2xl font-bold">📖 သင်ခန်းစာများ</h2>
+                <p class="text-xs opacity-70">ခေါင်းစဉ်ကို နှိပ်၍ အခန်း၊ နံပါတ်၊ မှတ်စုနှင့် တွဲဖက်ဖိုင်များကို ကြည့်နိုင်ပါသည်</p>
               </div>
               <div class="flex flex-wrap gap-2 text-xs">
-                <button type="button" onclick="app.openBulkUploadModal('text')" class="px-4 py-2.5 rounded-2xl bg-sky-600 text-white font-bold shadow">📤 ပြီးခဲ့တဲ့စာတွေ Upload</button>
-                <button type="button" onclick="app.openAddLesson('','${escapeHtml(sv === 'tomorrow' ? tomorrowKey() : sv === 'bydate' ? this.selectedPlanDate : todayKey())}')" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ်</button>
+                <button type="button" onclick="app.openBulkUploadModal('text')" class="px-4 py-2.5 rounded-2xl bg-sky-600 text-white font-bold shadow">📤 အများအပြား Upload</button>
+                <button type="button" onclick="app.openAddLesson()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ်</button>
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-2 text-xs">
-              <button type="button" onclick="app.lessonScheduleView='all';app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl font-bold transition ${sv === 'all' ? 'bg-emerald-600 text-white shadow' : 'glass'}">📚 အားလုံး</button>
-              <button type="button" onclick="app.lessonScheduleView='today';app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl font-bold transition ${sv === 'today' ? 'bg-teal-600 text-white shadow' : 'glass'}">📅 ယနေ့</button>
-              <button type="button" onclick="app.lessonScheduleView='tomorrow';app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl font-bold transition ${sv === 'tomorrow' ? 'bg-cyan-600 text-white shadow' : 'glass'}">🌅 မနက်ဖြန်</button>
-              <button type="button" onclick="app.lessonScheduleView='bydate';app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl font-bold transition ${sv === 'bydate' ? 'bg-amber-600 text-white shadow' : 'glass'}">🗓 ရက်အလိုက်</button>
+            <!-- Schedule View Switcher -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              ${[
+                ['all', '📚 အားလုံး'],
+                ['today', '📅 ယနေ့'],
+                ['tomorrow', '🌅 မနက်ဖြန်'],
+                ['bydate', '🗓 ရက်အလိုက်']
+              ].map(([id, lbl]) => `
+                <button type="button" onclick="app.lessonScheduleView='${id}';app.switchTab('lessons')"
+                  class="px-3.5 py-2 rounded-xl font-bold transition ${sv === id ? 'bg-emerald-600 text-white shadow' : 'glass'}">${lbl}</button>
+              `).join('')}
+              ${sv === 'bydate' ? `
+                <input type="date" value="${escapeHtml(this.selectedPlanDate || tk)}"
+                  onchange="app.selectedPlanDate=this.value;app.renderLessonsList()"
+                  class="px-3 py-1.5 rounded-xl bg-black/10 dark:bg-forest-900 border border-emerald-500/25 font-bold outline-none">
+                <button type="button" onclick="app.selectedPlanDate='${tk}';app.switchTab('lessons')" class="px-3 py-1.5 rounded-xl glass font-bold">ယနေ့</button>
+                <button type="button" onclick="app.selectedPlanDate='${tmw}';app.switchTab('lessons')" class="px-3 py-1.5 rounded-xl glass font-bold">မနက်ဖြန်</button>
+              ` : ''}
             </div>
 
-            ${sv === 'bydate' ? this.renderLessonCalendarPanel() : ''}
-
+            <!-- Subject Filter Bar (populated by renderLessonsList) -->
             <div id="lesson-filter-bar" class="flex flex-wrap items-center gap-2"></div>
 
-            <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Period Filter Chips -->
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
               <button type="button" onclick="app.lessonPeriodFilter='all';app.switchTab('lessons')"
-                class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.lessonPeriodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">အားလုံး</button>
+                class="px-3 py-1.5 rounded-xl font-bold transition ${periodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">အချိန်ပိုင်း အားလုံး</button>
               ${PERIODS.map(p => `
                 <button type="button" onclick="app.lessonPeriodFilter='${p.id}';app.switchTab('lessons')"
-                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.lessonPeriodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${p.label}</button>
+                  class="px-3 py-1.5 rounded-xl font-bold transition ${periodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${p.label}</button>
               `).join('')}
             </div>
 
+            <!-- Search Input -->
             <div class="flex gap-2">
               <input id="lesson-search" type="text" placeholder="သင်ခန်းစာ၊ အခန်း၊ နံပါတ် သို့မဟုတ် မှတ်စု ရှာဖွေရန်..."
-                value="${escapeHtml(this.lessonSearch)}"
+                value="${escapeHtml(this.lessonSearch || '')}"
                 oninput="app.lessonSearch=this.value;app.renderLessonsList()"
                 class="flex-1 px-4 py-2.5 rounded-2xl glass text-xs outline-none focus:border-emerald-500">
             </div>
@@ -1942,71 +2045,22 @@
         `;
       },
 
-      renderLessonCalendarPanel() {
-        const monthNames = ['ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်', 'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ'];
-        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        const firstDay = new Date(this.calYear, this.calMonth, 1).getDay();
-        const daysInMonth = new Date(this.calYear, this.calMonth + 1, 0).getDate();
-
-        let cellsHtml = '';
-        for (let i = 0; i < firstDay; i++) cellsHtml += `<div class="h-11 rounded-xl"></div>`;
-        for (let day = 1; day <= daysInMonth; day++) {
-          const dStr = `${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          const hasPlan = this.state.lessonsLog.some(l => l.date === dStr);
-          const isSelected = dStr === this.selectedPlanDate;
-          const colorClass = hasPlan
-            ? 'bg-emerald-500/25 border-emerald-500/60 text-emerald-800 dark:text-emerald-200'
-            : 'bg-rose-500/20 border-rose-500/50 text-rose-700 dark:text-rose-300';
-          cellsHtml += `
-            <button type="button" onclick="app.selectPlanDate('${dStr}')"
-              class="h-11 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition hover:scale-105 ${colorClass} ${isSelected ? 'ring-2 ring-white dark:ring-amber-300 shadow-lg' : ''}">
-              <span>${day}</span>
-              <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${hasPlan ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
-            </button>`;
-        }
-
-        return `
-          <div class="glass rounded-3xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="app.shiftCalMonth(-1)" class="px-3 py-1.5 rounded-xl glass text-xs font-bold">◀</button>
-                <h3 class="font-bold text-base">${monthNames[this.calMonth]} ${this.calYear}</h3>
-                <button type="button" onclick="app.shiftCalMonth(1)" class="px-3 py-1.5 rounded-xl glass text-xs font-bold">▶</button>
-              </div>
-              <div class="flex items-center gap-3 text-[11px] font-bold">
-                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500/40 border border-emerald-500"></span> သတ်မှတ်ပြီး</span>
-                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500/35 border border-rose-500"></span> မသတ်မှတ်ရသေး</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold opacity-65">
-              ${dayNames.map(d => `<div>${d}</div>`).join('')}
-            </div>
-            <div class="grid grid-cols-7 gap-1.5">${cellsHtml}</div>
-            <div class="text-xs font-bold text-emerald-600 dark:text-emerald-300 pt-1">ရွေးထားသော ရက်စွဲ: ${escapeHtml(this.selectedPlanDate)}</div>
-          </div>
-        `;
-      },
-
-      selectPlanDate(dStr) { this.selectedPlanDate = dStr; this.switchTab('lessons'); },
-      shiftCalMonth(delta) {
-        this.calMonth += delta;
-        if (this.calMonth < 0) { this.calMonth = 11; this.calYear--; }
-        if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; }
-        this.switchTab('lessons');
-      },
-
       renderLessonsList() {
         const filterBar = document.getElementById('lesson-filter-bar');
         const listBox = document.getElementById('lessons-list');
         if (!listBox) return;
 
-        const sv = this.lessonScheduleView;
+        const sv = this.lessonScheduleView || 'all';
+        const periodFilter = this.lessonPeriodFilter || 'all';
         const tk = todayKey();
-        const tmr = tomorrowKey();
+        const tmw = tomorrowKey();
+        const targetDate = this.selectedPlanDate || tk;
+
         const baseLogs = this.state.lessonsLog.filter(l => {
-          if (sv === 'today') return l.date === tk;
-          if (sv === 'tomorrow') return l.date === tmr;
-          if (sv === 'bydate') return l.date === this.selectedPlanDate;
+          if (sv === 'today' && l.date !== tk) return false;
+          if (sv === 'tomorrow' && l.date !== tmw) return false;
+          if (sv === 'bydate' && l.date !== targetDate) return false;
+          if (periodFilter !== 'all' && l.period !== periodFilter) return false;
           return true;
         });
 
@@ -2029,10 +2083,9 @@
           `;
         }
 
-        const q = this.lessonSearch.trim().toLowerCase();
+        const q = (this.lessonSearch || '').trim().toLowerCase();
         const filtered = baseLogs.filter(l => {
           if (this.lessonFilter !== 'All' && l.subject !== this.lessonFilter) return false;
-          if (this.lessonPeriodFilter !== 'all' && l.period !== this.lessonPeriodFilter) return false;
           if (q) {
             const hay = `${l.subject} ${l.title} ${l.chapter || ''} ${l.number || ''} ${l.note || ''} ${l.date || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
@@ -2041,175 +2094,121 @@
         });
 
         if (!filtered.length) {
-          const addDate = sv === 'tomorrow' ? tmr : (sv === 'bydate' ? this.selectedPlanDate : tk);
           listBox.innerHTML = `
             <div class="glass rounded-3xl p-10 text-center space-y-3">
-              <p class="text-sm opacity-70">${sv === 'all' ? 'သင်ခန်းစာ မှတ်တမ်း မရှိသေးပါ' : 'ဤရက်အတွက် သင်ခန်းစာ မထည့်ရသေးပါ'}</p>
+              <p class="text-sm opacity-70">${baseLogs.length ? 'ရှာဖွေမှုနှင့် ကိုက်ညီသော သင်ခန်းစာ မရှိပါ' : 'သင်ခန်းစာ မှတ်တမ်း မရှိသေးပါ'}</p>
               <div class="flex flex-wrap justify-center gap-2 text-xs">
-                <button type="button" onclick="app.openAddLesson('','${escapeHtml(addDate)}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ် ထည့်ရန်</button>
-                <button type="button" onclick="app.openBulkUploadModal('text')" class="px-4 py-2 rounded-xl glass font-bold">📤 ပြီးခဲ့တဲ့စာတွေ Upload</button>
+                <button type="button" onclick="app.openAddLesson('${this.lessonFilter !== 'All' ? escapeHtml(this.lessonFilter) : ''}','${sv === 'tomorrow' ? tmw : (sv === 'bydate' ? escapeHtml(targetDate) : tk)}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ် ထည့်ရန်</button>
+                <button type="button" onclick="app.openBulkUploadModal('text')" class="px-4 py-2 rounded-xl glass font-bold">📤 အများအပြား Upload</button>
               </div>
             </div>`;
           return;
         }
 
-        const groups = new Map();
-        filtered.forEach(l => {
-          const gKey = l.title.trim().toLowerCase();
-          if (!groups.has(gKey)) groups.set(gKey, { title: l.title, items: [] });
-          groups.get(gKey).items.push(l);
-        });
-
-        const thumbsToHydrate = [];
-
-        listBox.innerHTML = Array.from(groups.values()).map(group => {
-          const items = group.items;
-          const isSingle = items.length === 1;
-          const first = items[0];
-          const groupKeyId = 'grp_' + group.title.trim().toLowerCase().replace(/[^a-z0-9\u1000-\u109F]+/gi, '_');
-          const isOpen = isSingle
-            ? this.expandedLessonIds.has(first.id)
-            : (this.expandedLessonIds.has(groupKeyId) || items.some(it => this.expandedLessonIds.has(it.id)));
-
-          const allChTags = [...new Set(items.map(it => fmtChapter(it.chapter)).filter(Boolean))];
-          const allNumTags = [...new Set(items.map(it => fmtNumber(it.number)).filter(Boolean))];
-          const allSubs = [...new Set(items.map(it => it.subject))];
+        listBox.innerHTML = filtered.map(l => {
+          const isOpen = this.expandedLessonIds.has(l.id);
+          const ch = fmtChapter(l.chapter);
+          const num = fmtNumber(l.number);
+          const pm = getPeriodMeta(l.period);
+          const files = Array.isArray(l.files) ? l.files : [];
+          const col = getSubjectColor(l.subject);
+          const { pct, doneSec, totalSec } = this.lessonProgress(l);
+          const running = this.isLessonTimerRunning(l.id);
 
           return `
             <div class="glass rounded-3xl border border-emerald-500/15 overflow-hidden transition ${isOpen ? 'border-emerald-500/40' : ''}">
-              <button type="button" onclick="app.toggleLessonExpand('${escapeHtml(isSingle ? first.id : groupKeyId)}')"
+              <button type="button" onclick="app.toggleLessonExpand('${escapeHtml(l.id)}')"
                 class="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-emerald-500/5 transition">
-                <div class="min-w-0 flex flex-wrap items-center gap-2">
-                  ${allSubs.map(sub => `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${escapeHtml(getSubjectColor(sub))}">${escapeHtml(sub)}</span>`).join('')}
-                  <span class="font-bold text-sm md:text-base truncate">${escapeHtml(group.title)}</span>
-                  ${!isSingle ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-700 dark:text-teal-300">${items.length} ခု</span>` : ''}
-                  ${allChTags.map(ch => `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">${escapeHtml(ch)}</span>`).join('')}
-                  ${allNumTags.map(nm => `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300">${escapeHtml(nm)}</span>`).join('')}
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${escapeHtml(col)}">${escapeHtml(l.subject)}</span>
+                  <span class="font-bold text-sm md:text-base truncate">${escapeHtml(l.title)}</span>
+                  <span class="hidden sm:inline text-[10px] font-bold px-2 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300 shrink-0">${pm.label}</span>
                 </div>
-                <svg class="w-4 h-4 shrink-0 opacity-65 transition-transform duration-200 ${isOpen ? 'rotate-180 text-emerald-500 opacity-100' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M6 9l6 6 6-6"></path>
-                </svg>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span data-les-pct="${escapeHtml(l.id)}" class="text-[11px] font-bold tabular-nums opacity-75">${pct}%</span>
+                  <svg class="w-4 h-4 opacity-65 transition-transform duration-200 ${isOpen ? 'rotate-180 text-emerald-500 opacity-100' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9l6 6 6-6"></path>
+                  </svg>
+                </div>
               </button>
 
               ${isOpen ? `
-                <div class="expand-panel divide-y divide-emerald-500/15 border-t border-emerald-500/15">
-                  ${items.map(l => {
-                    const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
-                    const pm = getPeriodMeta(l.period);
-                    const { pct, doneSec, totalSec } = this.lessonProgress(l);
-                    const running = this.isLessonTimerRunning(l.id);
-                    const files = Array.isArray(l.files) ? l.files : [];
-                    const imgFiles = files.filter(f => f.type && f.type.startsWith('image/'));
-                    const otherFiles = files.filter(f => !(f.type && f.type.startsWith('image/')));
-                    imgFiles.forEach(f => thumbsToHydrate.push({ lessonId: l.id, fileId: f.id, dataUrl: f.dataUrl || '' }));
+                <div class="expand-panel px-5 pb-5 pt-2 border-t border-emerald-500/15 space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-600 dark:text-teal-300">${pm.label}</span>
+                      ${ch ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">${escapeHtml(ch)}</span>` : ''}
+                      ${num ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">${escapeHtml(num)}</span>` : ''}
+                      ${l.date ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/10 opacity-75">📅 ${escapeHtml(l.date)}</span>` : ''}
+                    </div>
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${l.mastered ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'}">
+                      ${l.mastered ? '✅ ပိုင်နိုင်ပြီး' : '📝 ပြန်လှန်ရန်'}
+                    </span>
+                  </div>
 
-                    return `
-                      <div class="px-5 py-4 space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                          <div class="flex flex-wrap items-center gap-1.5">
-                            ${!isSingle ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${escapeHtml(getSubjectColor(l.subject))}">${escapeHtml(l.subject)}</span>` : ''}
-                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-teal-500/15 text-teal-600 dark:text-teal-300">${pm.label}</span>
-                            ${ch ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">${escapeHtml(ch)}</span>` : ''}
-                            ${num ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">${escapeHtml(num)}</span>` : ''}
-                            ${l.date ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/10 opacity-75">📅 ${escapeHtml(l.date)}</span>` : ''}
-                          </div>
-                          <div class="flex items-center gap-1.5">
-                            <button type="button" data-les-btn="${escapeHtml(l.id)}" onclick="app.startOrToggleLessonTimer('${escapeHtml(l.id)}')"
-                              class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold tabular-nums hover:bg-emerald-500/30 transition ${running ? 'animate-pulse' : ''}">${running ? '။' : '▶'} ${formatHHMMSS(doneSec)}/${formatHHMMSS(totalSec)}</button>
-                            <button type="button" onclick="app.addQuickMinutes('${escapeHtml(l.id)}',5)"
-                              class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[11px] font-bold hover:bg-sky-500/25 transition">+5m</button>
-                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${l.mastered ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'}">
-                              ${l.mastered ? '✅ ပိုင်နိုင်ပြီး' : '📝 ပြန်လှန်ရန်'}
-                            </span>
-                          </div>
-                        </div>
+                  <!-- Progress Bar & Timer Controls -->
+                  <div class="space-y-2">
+                    <div class="h-2 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden">
+                      <div data-les-bar="${escapeHtml(l.id)}" class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background:${escapeHtml(col)}"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <button type="button" data-les-btn="${escapeHtml(l.id)}" onclick="app.startOrToggleLessonTimer('${escapeHtml(l.id)}')"
+                        class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold tabular-nums hover:bg-emerald-500/30 transition ${running ? 'animate-pulse' : ''}">
+                        ${running ? '။' : '▶'} ${formatHHMMSS(doneSec)}/${formatHHMMSS(totalSec)}
+                      </button>
+                      <button type="button" onclick="app.addQuickMinutes('${escapeHtml(l.id)}',5)"
+                        class="px-2.5 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold hover:bg-sky-500/25 transition">+5m</button>
+                    </div>
+                  </div>
 
-                        <div class="space-y-1">
-                          <div class="h-1.5 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden">
-                            <div data-les-bar="${escapeHtml(l.id)}" class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background:${escapeHtml(getSubjectColor(l.subject))}"></div>
-                          </div>
-                          <div class="flex justify-between text-[10px] opacity-65">
-                            <span>ပြီးစီးမှု</span>
-                            <span data-les-pct="${escapeHtml(l.id)}" class="font-bold tabular-nums">${pct}%</span>
-                          </div>
-                        </div>
+                  <p class="text-xs opacity-80 leading-relaxed whitespace-pre-line">${l.note ? escapeHtml(l.note) : '<span class="opacity-50">မှတ်စု မရှိပါ</span>'}</p>
 
-                        <p class="text-xs opacity-85 leading-relaxed whitespace-pre-line">${l.note ? escapeHtml(l.note) : '<span class="opacity-50">မှတ်စု မရှိပါ</span>'}</p>
-
-                        ${imgFiles.length ? `
-                          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                            ${imgFiles.map(f => `
-                              <div class="group relative rounded-2xl overflow-hidden border border-emerald-500/20 bg-black/15 aspect-video">
-                                <img id="thumb-${escapeHtml(f.id)}" alt="${escapeHtml(f.name)}" onclick="app.previewFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')"
-                                  class="w-full h-full object-cover cursor-pointer hover:scale-105 transition" />
-                                <div class="absolute inset-x-0 bottom-0 px-2 py-1 bg-black/65 flex items-center justify-between gap-1 text-[10px] text-white">
-                                  <span class="truncate">${escapeHtml(f.name)}</span>
-                                  <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="app.downloadFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="hover:text-sky-300">⬇</button>
-                                    <button type="button" onclick="app.deleteFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="hover:text-rose-400">🗑</button>
-                                  </div>
-                                </div>
+                  <!-- Attached Files -->
+                  <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-[11px] font-bold opacity-75">📎 တွဲဖက်ဖိုင်များ (${files.length})</span>
+                      <label class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[11px] font-bold cursor-pointer hover:bg-sky-500/25 transition">
+                        + ဖိုင်ထည့်ရန်
+                        <input type="file" multiple accept="image/*,.pdf,.txt,.md,.doc,.docx" class="hidden" onchange="app.quickUploadToLesson('${escapeHtml(l.id)}', event)">
+                      </label>
+                    </div>
+                    ${files.length ? `
+                      <div class="space-y-1.5">
+                        ${files.map(f => {
+                          const canPreview = (f.type && f.type.startsWith('image/')) || f.textPreview || /\.(txt|md)$/i.test(f.name || '');
+                          return `
+                            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/5 dark:bg-black/25 border border-emerald-500/10 text-[11px]">
+                              <div class="min-w-0 flex items-center gap-2">
+                                <span>${f.type && f.type.startsWith('image/') ? '🖼️' : '📄'}</span>
+                                <span class="font-bold truncate max-w-[180px] sm:max-w-[260px]">${escapeHtml(f.name)}</span>
+                                <span class="opacity-55 shrink-0">${escapeHtml(fmtBytes(f.size))}</span>
                               </div>
-                            `).join('')}
-                          </div>
-                        ` : ''}
-
-                        <div class="space-y-2">
-                          <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold opacity-75">📎 တွဲဖက်ဖိုင်များ (${files.length})</span>
-                            <label class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[11px] font-bold cursor-pointer hover:bg-sky-500/25 transition">
-                              + ပုံ / ဖိုင်ထည့်ရန်
-                              <input type="file" multiple accept="image/*,.pdf,.txt,.md,.doc,.docx" class="hidden" onchange="app.quickUploadToLesson('${escapeHtml(l.id)}', event)">
-                            </label>
-                          </div>
-                          ${otherFiles.length ? `
-                            <div class="space-y-1.5">
-                              ${otherFiles.map(f => {
-                                const canPreview = f.textPreview || /\.(txt|md)$/i.test(f.name || '');
-                                return `
-                                  <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/5 dark:bg-black/25 border border-emerald-500/10 text-[11px]">
-                                    <div class="min-w-0 flex items-center gap-2">
-                                      <span>📄</span>
-                                      <span class="font-bold truncate max-w-[180px] sm:max-w-[260px]">${escapeHtml(f.name)}</span>
-                                      <span class="opacity-55 shrink-0">${escapeHtml(fmtBytes(f.size))}</span>
-                                    </div>
-                                    <div class="flex items-center gap-1.5 shrink-0">
-                                      ${canPreview ? `<button type="button" onclick="app.previewFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">ကြည့်</button>` : ''}
-                                      <button type="button" onclick="app.downloadFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="px-2 py-1 rounded-lg bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold">⬇</button>
-                                      <button type="button" onclick="app.deleteFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-500/10 font-bold">🗑</button>
-                                    </div>
-                                  </div>`;
-                              }).join('')}
-                            </div>
-                          ` : ''}
-                        </div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-500/10 text-xs">
-                          <button type="button" onclick="app.toggleLessonMastered('${escapeHtml(l.id)}')"
-                            class="px-3 py-1.5 rounded-xl font-bold ${l.mastered ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'}">
-                            ${l.mastered ? '✅ ပိုင်နိုင်ပြီး' : '📝 ပြန်လှန်ရန် မှတ်မည်'}
-                          </button>
-                          <div class="flex items-center gap-2">
-                            <button type="button" onclick="app.openEditLesson('${escapeHtml(l.id)}')" class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold">✏️ ပြင်မည်</button>
-                            <button type="button" onclick="app.confirmDeleteLesson('${escapeHtml(l.id)}')" class="px-3 py-1.5 rounded-xl text-rose-500 hover:bg-rose-500/10 font-bold">🗑 ဖျက်မည်</button>
-                          </div>
-                        </div>
+                              <div class="flex items-center gap-1.5 shrink-0">
+                                ${canPreview ? `<button type="button" onclick="app.previewFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">ကြည့်</button>` : ''}
+                                <button type="button" onclick="app.downloadFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="px-2 py-1 rounded-lg bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold">⬇</button>
+                                <button type="button" onclick="app.deleteFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-500/10 font-bold">🗑</button>
+                              </div>
+                            </div>`;
+                        }).join('')}
                       </div>
-                    `;
-                  }).join('')}
+                    ` : ''}
+                  </div>
+
+                  <!-- Card Actions -->
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-emerald-500/10 text-xs">
+                    <button type="button" onclick="app.toggleLessonMastered('${escapeHtml(l.id)}')"
+                      class="px-3 py-1.5 rounded-xl font-bold ${l.mastered ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'}">
+                      ${l.mastered ? '✅ ပိုင်နိုင်ပြီး' : '📝 ပြန်လှန်ရန် မှတ်မည်'}
+                    </button>
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="app.openEditLesson('${escapeHtml(l.id)}')" class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold">✏️ ပြင်မည်</button>
+                      <button type="button" onclick="app.confirmDeleteLesson('${escapeHtml(l.id)}')" class="px-3 py-1.5 rounded-xl text-rose-500 hover:bg-rose-500/10 font-bold">🗑 ဖျက်မည်</button>
+                    </div>
+                  </div>
                 </div>
               ` : ''}
-            </div>
-          `;
+            </div>`;
         }).join('');
-
-        thumbsToHydrate.forEach(async (item) => {
-          const imgEl = document.getElementById('thumb-' + item.fileId);
-          if (!imgEl) return;
-          if (item.dataUrl) { imgEl.src = item.dataUrl; return; }
-          const rec = await FileStore.get(item.fileId);
-          if (rec && rec.dataUrl) imgEl.src = rec.dataUrl;
-        });
       },
 
       toggleLessonExpand(id) {
@@ -2218,9 +2217,32 @@
         this.renderLessonsList();
       },
 
-      /* =====================================================================
-       - VIEWS: ACHIEVEMENTS (mins & lessons ONLY), ANALYTICS (NO EXP) & SETTINGS
-       - ===================================================================== */
+      exportCompletedCSV() {
+        const rows = [['Subject', 'Title', 'Chapter', 'Number', 'Period', 'Date', 'DoneTime', 'TargetTime', 'Note']];
+        this.state.lessonsLog.filter(l => l.mastered).forEach(l => {
+          const { doneSec, totalSec } = this.lessonProgress(l);
+          rows.push([
+            l.subject,
+            l.title,
+            l.chapter || '',
+            l.number || '',
+            getPeriodMeta(l.period).short,
+            l.date || '',
+            formatHHMMSS(doneSec),
+            formatHHMMSS(totalSec),
+            (l.note || '').replace(/\r?\n/g, ' ')
+          ]);
+        });
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `completed-lessons-${todayKey()}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        this.toast('ကျက်ပြီးစာ မှတ်တမ်း CSV ထုတ်ပြီးပါပြီ!');
+      },
+
       viewAchievements() {
         const totalMins = this.totalMins();
         const lessonCount = this.state.lessonsLog.length;
@@ -2238,7 +2260,8 @@
                   <h2 class="text-2xl font-bold">🏅 အောင်မြင်မှု တံဆိပ်များ (${ACHIEVEMENTS.length})</h2>
                   <p class="text-xs opacity-70">ရရှိပြီးသော တံဆိပ်: <b class="text-emerald-500">${unlockedCount}</b> / ${ACHIEVEMENTS.length} (${pct}%)</p>
                 </div>
-                <input id="ach-search" type="text" placeholder="တံဆိပ် ရှာဖွေရန်..." value="${escapeHtml(this.achSearch)}" oninput="app.achSearch=this.value;app.achPage=1;app.renderAchievementsGrid()"
+                <input id="ach-search" type="text" placeholder="တံဆိပ် ရှာဖွေရန်..." value="${escapeHtml(this.achSearch || '')}"
+                  oninput="app.achSearch=this.value;app.achPage=1;app.renderAchievementsGrid()"
                   class="px-4 py-2 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 text-xs outline-none focus:border-emerald-500">
               </div>
               <div class="h-3 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden p-0.5">
@@ -2246,7 +2269,8 @@
               </div>
               <div class="flex flex-wrap gap-2 pt-1">
                 ${[['all', 'အားလုံး'], ['unlocked', 'ရရှိပြီး'], ['locked', 'မရသေး']].map(([k, l]) => `
-                  <button onclick="app.achFilter='${k}';app.achPage=1;app.switchTab('achievements')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${this.achFilter === k ? 'bg-emerald-600 text-white' : 'glass'}">${l}</button>`).join('')}
+                  <button type="button" onclick="app.achFilter='${k}';app.achPage=1;app.switchTab('achievements')"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${this.achFilter === k ? 'bg-emerald-600 text-white' : 'glass'}">${l}</button>`).join('')}
               </div>
             </div>
             <div id="ach-results" class="space-y-4"></div>
@@ -2259,7 +2283,7 @@
         if (!box) return;
         const totalMins = this.totalMins();
         const lessonCount = this.state.lessonsLog.length;
-        const q = this.achSearch.trim().toLowerCase();
+        const q = (this.achSearch || '').trim().toLowerCase();
 
         const filtered = ACHIEVEMENTS.map(a => ({
           ...a,
@@ -2282,7 +2306,10 @@
             ${pageItems.map(a => `
               <div class="p-4 rounded-2xl border ${a.unlocked ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-emerald-500/10 glass opacity-65'} flex items-center gap-3">
                 <span class="text-3xl">${a.icon}</span>
-                <div class="min-w-0"><p class="font-bold text-xs truncate">${escapeHtml(a.title)}</p><p class="text-[10px] opacity-75 mt-0.5">${escapeHtml(a.desc)}</p></div>
+                <div class="min-w-0">
+                  <p class="font-bold text-xs truncate">${escapeHtml(a.title)}</p>
+                  <p class="text-[10px] opacity-75 mt-0.5">${escapeHtml(a.desc)}</p>
+                </div>
               </div>
             `).join('') || '<p class="text-xs opacity-60 col-span-full text-center py-8">ရှာဖွေမှုနှင့် ကိုက်ညီသော တံဆိပ်မရှိပါ</p>'}
           </div>
@@ -2308,6 +2335,16 @@
         const goalPct = Math.min(100, Math.round((this.state.dailyGoalMinutes / maxM) * 100));
         const logs = this.state.lessonsLog;
         const sessions = this.state.sessions.slice(0, 15);
+        const completedLogs = logs.filter(l => l.mastered);
+        const aq = (this.analyticsSearch || '').trim().toLowerCase();
+        const filteredCompleted = completedLogs.filter(l => {
+          if (this.analyticsSubFilter !== 'All' && l.subject !== this.analyticsSubFilter) return false;
+          if (aq) {
+            const hay = `${l.subject} ${l.title} ${l.chapter || ''} ${l.number || ''} ${l.date || ''} ${l.note || ''}`.toLowerCase();
+            if (!hay.includes(aq)) return false;
+          }
+          return true;
+        });
 
         return `
           <div class="space-y-6">
@@ -2326,9 +2363,10 @@
               </div>
             </div>
 
+            <!-- Clickable Subject Cards -->
             <div class="glass rounded-3xl p-6">
               <h3 class="text-lg font-bold mb-4">📚 ဘာသာရပ်အလိုက် သင်ခန်းစာ နှင့် စာကျက်ချိန်</h3>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 ${LESSON_SUBJECTS.map(sub => {
                   const subLogs = logs.filter(l => l.subject === sub);
                   const mastered = subLogs.filter(l => l.mastered).length;
@@ -2336,10 +2374,12 @@
                   const subMins = this.state.sessions
                     .filter(s => s.subjectName === sub)
                     .reduce((sum, s) => sum + (Number(s.mins) || 0), 0);
+                  const active = this.analyticsSubFilter === sub;
                   return `
-                    <div class="p-4 rounded-2xl bg-black/5 dark:bg-black/25 border border-emerald-500/15 space-y-2">
+                    <button type="button" onclick="app.selectAnalyticsSubject('${sub}')"
+                      class="text-left p-4 rounded-2xl bg-black/5 dark:bg-black/25 border transition space-y-2 ${active ? 'border-emerald-400 ring-2 ring-emerald-500/40' : 'border-emerald-500/15 hover:border-emerald-400/50'}">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${LESSON_COLORS[sub]}">${sub}</span>
+                        <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full text-white" style="background:${LESSON_COLORS[sub]}">${sub}</span>
                         <span class="text-[11px] font-bold text-emerald-500 tabular-nums">⏱ ${subMins}m</span>
                       </div>
                       <p class="text-xl font-bold">${subLogs.length} <span class="text-[11px] opacity-60">ခု</span></p>
@@ -2347,44 +2387,88 @@
                       <div class="h-1.5 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden">
                         <div class="h-full rounded-full transition-all" style="width:${mp}%;background:${LESSON_COLORS[sub]}"></div>
                       </div>
-                    </div>`;
+                    </button>`;
                 }).join('')}
               </div>
             </div>
 
+            <!-- Period Breakdown -->
             <div class="glass rounded-3xl p-6">
-              <h3 class="text-lg font-bold mb-4">🌅 မနက် / ☀️ နေ့လည် / 🌙 ည အလိုက် စာကျက်ချိန်</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <h3 class="text-lg font-bold mb-3">🕒 အချိန်ပိုင်းအလိုက် စာကျက်ချိန်</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 ${PERIODS.map(p => {
-                  const pLogs = logs.filter(l => l.period === p.id).length;
-                  const pMins = this.state.sessions
-                    .filter(s => s.period === p.id)
-                    .reduce((sum, s) => sum + (Number(s.mins) || 0), 0);
+                  const pMins = this.state.sessions.filter(s => s.period === p.id).reduce((sum, s) => sum + (Number(s.mins) || 0), 0);
+                  const pLessons = logs.filter(l => l.period === p.id).length;
                   return `
-                    <div class="p-4 rounded-2xl bg-black/5 dark:bg-black/25 border border-teal-500/20 space-y-1">
-                      <div class="flex items-center justify-between text-xs font-bold">
-                        <span>${p.label}</span>
-                        <span class="text-teal-500 tabular-nums">${pMins}m</span>
+                    <div class="p-4 rounded-2xl bg-black/5 dark:bg-black/25 border border-emerald-500/15 flex items-center justify-between">
+                      <div>
+                        <p class="font-bold">${p.label}</p>
+                        <p class="text-[11px] opacity-65 mt-0.5">သင်ခန်းစာ ${pLessons} ခု</p>
                       </div>
-                      <p class="text-[11px] opacity-70">သင်ခန်းစာ ${pLogs} ခု</p>
+                      <span class="text-base font-bold text-emerald-500 tabular-nums">${pMins}m</span>
                     </div>`;
                 }).join('')}
               </div>
             </div>
 
+            <!-- Completed Lessons Archive -->
+            <div id="analytics-completed-archive" class="glass rounded-3xl p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-lg font-bold">✅ ကျက်ပြီးစာများ မှတ်တမ်း (${completedLogs.length})</h3>
+                  <p class="text-xs opacity-70">ဘာသာရပ်ကတ်ကို နှိပ်၍ သို့မဟုတ် ရှာဖွေ၍ စစ်ထုတ်ကြည့်နိုင်ပါသည်</p>
+                </div>
+                <button type="button" onclick="app.exportCompletedCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow">⬇ CSV ထုတ်ယူမည်</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <button type="button" onclick="app.analyticsSubFilter='All';app.switchTab('analytics')"
+                  class="px-3 py-1.5 rounded-xl font-bold ${this.analyticsSubFilter === 'All' ? 'bg-emerald-600 text-white shadow' : 'glass'}">အားလုံး</button>
+                ${LESSON_SUBJECTS.map(sub => `
+                  <button type="button" onclick="app.analyticsSubFilter='${sub}';app.switchTab('analytics')"
+                    class="px-3 py-1.5 rounded-xl font-bold ${this.analyticsSubFilter === sub ? 'text-white shadow' : 'glass'}"
+                    style="${this.analyticsSubFilter === sub ? `background:${LESSON_COLORS[sub]}` : ''}">${sub}</button>
+                `).join('')}
+              </div>
+              <input type="text" placeholder="ကျက်ပြီးစာ ရှာဖွေရန်..." value="${escapeHtml(this.analyticsSearch || '')}"
+                oninput="app.analyticsSearch=this.value;app.switchTab('analytics')"
+                class="w-full px-4 py-2 rounded-2xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 text-xs outline-none focus:border-emerald-500">
+              ${filteredCompleted.length ? `
+                <div class="space-y-2 text-xs">
+                  ${filteredCompleted.map(l => {
+                    const { doneSec, totalSec } = this.lessonProgress(l);
+                    const pm = getPeriodMeta(l.period);
+                    return `
+                      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-black/5 dark:bg-black/25 border border-emerald-500/10">
+                        <button type="button" onclick="app.openLessonFromDashboard('${escapeHtml(l.id)}')" class="text-left min-w-0 flex-1 space-y-0.5">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${escapeHtml(getSubjectColor(l.subject))}">${escapeHtml(l.subject)}</span>
+                            <span class="font-bold truncate">${escapeHtml(l.title)}</span>
+                            <span class="text-[10px] opacity-65">${pm.label}</span>
+                          </div>
+                          <p class="text-[10px] opacity-65">📅 ${escapeHtml(l.date)} • ⏱ ${formatHHMMSS(doneSec)}/${formatHHMMSS(totalSec)}</p>
+                        </button>
+                        <button type="button" onclick="app.toggleLessonMastered('${escapeHtml(l.id)}');app.switchTab('analytics')"
+                          class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold shrink-0">ပြန်လှန်မည်</button>
+                      </div>`;
+                  }).join('')}
+                </div>
+              ` : '<p class="text-xs opacity-60 text-center py-4">ကျက်ပြီးစာ မှတ်တမ်း မရှိသေးပါ</p>'}
+            </div>
+
+            <!-- Recent Study Sessions (No EXP) -->
             <div class="glass rounded-3xl p-6">
               <h3 class="text-lg font-bold mb-3">⏱ မကြာသေးမီ စာကျက်ချိန် မှတ်တမ်း (၁၅ ခု)</h3>
               ${sessions.length ? `
                 <div class="space-y-2 text-xs">
                   ${sessions.map(s => `
                     <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-black/5 dark:bg-black/25 border border-emerald-500/10">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <span class="font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] shrink-0">${escapeHtml(String(s.mode || 'TODAY').toUpperCase())}</span>
-                        <span class="font-bold truncate">${escapeHtml(s.subjectName || 'Daily Goal')}${s.lessonTitle ? ` <span class="font-normal opacity-75">• ${escapeHtml(s.lessonTitle)}</span>` : ''}</span>
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px]">${escapeHtml(String(s.mode || 'LESSON').toUpperCase())}</span>
+                        <span class="font-bold">${escapeHtml(s.subjectName || 'Daily Goal')}${s.lessonTitle ? ` • ${escapeHtml(s.lessonTitle)}` : ''}</span>
                       </div>
-                      <div class="text-right shrink-0">
-                        <span class="font-bold text-emerald-500">${s.mins}m</span>
-                        <span class="opacity-50 ml-1.5 text-[10px]">${escapeHtml(s.date)} ${escapeHtml(s.time || '')}</span>
+                      <div class="text-right">
+                        <span class="font-bold text-emerald-500 tabular-nums">${s.mins}m</span>
+                        <span class="opacity-50 ml-1 text-[10px]">${escapeHtml(s.date)} ${escapeHtml(s.time || '')}</span>
                       </div>
                     </div>`).join('')}
                 </div>
