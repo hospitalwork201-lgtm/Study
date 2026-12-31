@@ -354,7 +354,7 @@
     }
 
     function fmtMmtDateTime(ts) {
-      if (!ts) return 'မထုတ်ရသေးပါ';
+      if (!ts) return (window.app?.state?.language === 'en') ? 'Never' : 'မထုတ်ရသေးပါ';
       return new Date(ts).toLocaleString('en-US', {
         timeZone: 'Asia/Yangon',
         year: 'numeric',
@@ -793,9 +793,9 @@
         theme: 'dark',
         themeColor: 'emerald',
         bgTheme: 'forest',
-        customBgColor: '',
+        customBgColor: '#04120e',
         customBgImage: '',
-        sidebarBgColor: '',
+        sidebarBgColor: '#0a241b',
         sidebarBgImage: '',
         syncColors: false,
         language: 'my',
@@ -1507,17 +1507,18 @@
         this.toast(this.state.language === 'en' ? 'Background image removed' : 'နောက်ခံပုံ ဖယ်ရှားပြီးပါပြီ');
       },
       resetAppearance() {
+        this.state.theme = 'dark';
         this.state.themeColor = 'emerald';
         this.state.bgTheme = 'forest';
-        this.state.customBgColor = '';
+        this.state.customBgColor = '#04120e';
         this.state.customBgImage = '';
-        this.state.sidebarBgColor = '';
+        this.state.sidebarBgColor = '#0a241b';
         this.state.sidebarBgImage = '';
         this.state.syncColors = false;
         this.applyTheme();
         this.save();
         if (this.tab === 'settings') this.switchTab('settings');
-        this.toast(this.state.language === 'en' ? 'Appearance reset to default' : 'Theme နှင့် နောက်ခံကို မူလအတိုင်း ပြန်ထားပြီးပါပြီ');
+        this.toast(this.state.language === 'en' ? 'Appearance reset to original forest colours' : 'မူလ အစိမ်းရောင် (Forest) အတိုင်း ပြန်ထားပြီးပါပြီ');
       },
       setLanguage(lang) {
         this.state.language = lang === 'en' ? 'en' : 'my';
