@@ -161,7 +161,6 @@
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M21 2l-9.6 9.6"/><path d="M15.5 7.5l3 3L22 7l-3-3"/></svg>
         </button>
-        <button type="button" onclick="app.toggleTheme()" class="p-2 rounded-xl bg-emerald-500/10 text-xs"><span id="theme-icon-m">☀️</span></button>
       </div>
     </header>
 
@@ -185,14 +184,20 @@
     <div class="px-4 md:px-8 pt-4 pb-1 max-w-6xl w-full mx-auto">
       <div class="glass rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow">
-            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
-          </div>
+          <button
+            type="button"
+            onclick="app.openEditAccountNameModal()"
+            title="Profile"
+            class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow overflow-hidden shrink-0 hover:scale-105 transition"
+          >
+            <img id="header-profile-img" class="hidden w-full h-full object-cover" alt="Profile" />
+            <svg id="header-profile-svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
+          </button>
           <div>
             <button
               type="button"
               onclick="app.openEditAccountNameModal()"
-              title="အကောင့်နာမည် ပြောင်းရန်"
+              title="Edit Profile & Name"
               class="font-bold text-base hover:text-emerald-500 transition flex items-center gap-1.5"
             >
               <span>👋</span>
@@ -784,13 +789,23 @@
     function makeDefaultState() {
       return {
         accountName: 'ကျောင်းသား',
+        profileImage: '',
         theme: 'dark',
+        themeColor: 'emerald',
+        bgTheme: 'forest',
+        customBgColor: '',
+        customBgImage: '',
+        sidebarBgColor: '',
+        sidebarBgImage: '',
+        syncColors: false,
+        language: 'my',
         streak: 0,
         completedDays: 0,
         completedDates: {},
         targetDays: 56,
         targetEndDate: addDaysKey(todayKey(), 55),
         dailyGoalMinutes: 360,
+        dailyGoalSeconds: 360 * 60,
         rolloverSeconds: 0,
         rolloverNotice: [],
         breakStudyMins: 25,
@@ -856,7 +871,16 @@
 
       return {
         accountName: String(src.accountName || '').trim() || 'ကျောင်းသား',
+        profileImage: typeof src.profileImage === 'string' && src.profileImage.startsWith('data:image/') ? src.profileImage : '',
         theme: src.theme === 'light' ? 'light' : 'dark',
+        themeColor: ['emerald', 'sky', 'violet', 'amber', 'rose', 'cyan'].includes(src.themeColor) ? src.themeColor : 'emerald',
+        bgTheme: ['forest', 'midnight', 'purple', 'rose', 'slate', 'custom'].includes(src.bgTheme) ? src.bgTheme : 'forest',
+        customBgColor: /^#[0-9a-fA-F]{6}$/.test(src.customBgColor || '') ? src.customBgColor : '',
+        customBgImage: typeof src.customBgImage === 'string' && src.customBgImage.startsWith('data:image/') ? src.customBgImage : '',
+        sidebarBgColor: /^#[0-9a-fA-F]{6}$/.test(src.sidebarBgColor || '') ? src.sidebarBgColor : '',
+        sidebarBgImage: typeof src.sidebarBgImage === 'string' && src.sidebarBgImage.startsWith('data:image/') ? src.sidebarBgImage : '',
+        syncColors: !!src.syncColors,
+        language: src.language === 'en' ? 'en' : 'my',
         streak: Number(src.streak) || 0,
         completedDays: Number(src.completedDays) || 0,
         completedDates: src.completedDates && typeof src.completedDates === 'object' ? { ...src.completedDates } : {},
@@ -864,7 +888,8 @@
         targetEndDate: /^\d{4}-\d{2}-\d{2}$/.test(src.targetEndDate || '')
           ? src.targetEndDate
           : addDaysKey(todayKey(), Math.max(0, (Number(src.targetDays) || 56) - 1)),
-        dailyGoalMinutes: Math.max(15, Number(src.dailyGoalMinutes) || 360),
+        dailyGoalMinutes: Math.max(1, Number(src.dailyGoalMinutes) || 360),
+        dailyGoalSeconds: Math.max(60, Number(src.dailyGoalSeconds) || ((Number(src.dailyGoalMinutes) || 360) * 60)),
         rolloverSeconds: Math.max(0, Number(src.rolloverSeconds) || 0),
         rolloverNotice: Array.isArray(src.rolloverNotice) ? src.rolloverNotice.filter(Boolean) : [],
         breakStudyMins: Math.max(5, Number(src.breakStudyMins) || 25),
@@ -939,6 +964,46 @@
         { id: 'analytics', label: 'မှတ်တမ်း', icon: '📊' },
         { id: 'settings', label: 'ဆက်တင်', icon: '⚙️' }
       ],
+      t(key) {
+        const isEn = this.state?.language === 'en';
+        const dict = {
+          studying: isEn ? 'Studying:' : 'လေ့လာနေသည်:',
+          pause: isEn ? 'Pause' : 'ရပ်မည်',
+          saveCode: isEn ? 'Save Code' : 'Save Code',
+          changeTheme: isEn ? 'Toggle Theme' : 'Theme ပြောင်းမည်',
+          collapse: isEn ? 'Collapse Sidebar' : 'ဘေးကပ်မည်',
+          mmtTime: isEn ? 'Myanmar Time' : 'မြန်မာစံတော်ချိန်',
+          planLeft: isEn ? 'Plan Remaining Time' : 'စာကျက်မည့် ကာလ လက်ကျန်အချိန်',
+          endDate: isEn ? 'End Date' : 'နောက်ဆုံးရက် (End Date)',
+          totalDays: isEn ? 'Total' : 'စုစုပေါင်း',
+          days: isEn ? 'days' : 'ရက်',
+          edit: isEn ? 'Edit' : 'ပြင်မည်',
+          todayGoal: isEn ? "Today's Goal" : 'ယနေ့ ရည်မှန်းချက်',
+          startStudy: isEn ? 'Start Studying' : 'စာစကျက်မယ်',
+          todayProgress: isEn ? "Today's Progress" : 'ယနေ့ တိုးတက်မှု',
+          remaining: isEn ? 'Remaining' : 'ကျန်ရှိချိန်',
+          achievements: isEn ? 'Achievements' : 'အောင်မြင်မှု တံဆိပ်များ',
+          lessons: isEn ? 'Lessons' : 'လေ့လာခဲ့သော သင်ခန်းစာ',
+          totalStudyTime: isEn ? 'Total Study Time' : 'စုစုပေါင်း စာကျက်ချိန်',
+          hours: isEn ? 'hrs' : 'နာရီ',
+          todayLessons: isEn ? "Today's Lessons" : 'ယနေ့ ကျက်ရမည့် သင်ခန်းစာများ',
+          addTodayLesson: isEn ? '+ Add Today Lesson' : '+ ယနေ့စာ အသစ်ထည့်မည်',
+          viewAll: isEn ? 'View All →' : 'အားလုံးကြည့် →',
+          all: isEn ? 'All' : 'အားလုံး',
+          allPeriods: isEn ? 'All Periods' : 'အချိန်ပိုင်း အားလုံး',
+          morning: isEn ? '🌅 Morning' : '🌅 မနက်',
+          afternoon: isEn ? '☀️ Afternoon' : '☀️ နေ့လည်',
+          night: isEn ? '🌙 Night' : '🌙 ည',
+          analyticsTitle: isEn ? '7-Day Study Time' : '၇ ရက်အတွင်း စာကျက်ချိန်',
+          completedArchive: isEn ? 'Completed Lessons Archive' : 'ကျက်ပြီးစာများ မှတ်တမ်း',
+          exportCsv: isEn ? '⬇ Export CSV' : '⬇ CSV ထုတ်ယူမည်',
+          review: isEn ? 'Review' : 'ပြန်လှန်မည်',
+          recentSessions: isEn ? 'Recent Study Sessions (15)' : 'မကြာသေးမီ စာကျက်ချိန် မှတ်တမ်း (၁၅ ခု)',
+          noSessions: isEn ? 'No study sessions recorded yet' : 'အချိန်မှတ်တမ်း မရှိသေးပါ',
+          noLessonsToday: isEn ? 'No lessons scheduled for today' : 'ယနေ့ အတွက် ကျက်ရမည့် သင်ခန်းစာ မရှိသေးပါ'
+        };
+        return dict[key] || key;
+      },
       dashPeriodFilter: 'all',
       lessonPeriodFilter: 'all',
 
@@ -996,7 +1061,8 @@
       },
       todayMins() { return Math.floor(this.todaySeconds() / 60); },
       effectiveGoalSeconds() {
-        return Math.max(60, (Number(this.state.dailyGoalMinutes) || 360) * 60) + (Number(this.state.rolloverSeconds) || 0);
+        const baseSec = Math.max(60, Number(this.state.dailyGoalSeconds) || ((Number(this.state.dailyGoalMinutes) || 360) * 60));
+        return baseSec + (Number(this.state.rolloverSeconds) || 0);
       },
       getDaysLeft() {
         const endDate = this.state.targetEndDate || addDaysKey(todayKey(), Math.max(0, (Number(this.state.targetDays) || 56) - 1));
@@ -1211,20 +1277,58 @@
       },
 
       openEditAccountNameModal() {
+        const isEn = this.state.language === 'en';
         this.modal(`
           <div class="space-y-4">
-            <h3 class="text-lg font-bold">👤 အကောင့်နာမည် ပြောင်းရန်</h3>
+            <h3 class="text-lg font-bold">👤 ${isEn ? 'Edit Profile' : 'ပရိုဖိုင် ပြင်ဆင်ရန်'}</h3>
+            <div class="flex items-center gap-3">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white overflow-hidden shrink-0 shadow">
+                ${this.state.profileImage ? `<img src="${this.state.profileImage}" class="w-full h-full object-cover" alt="Profile">` : '<span class="text-2xl">👤</span>'}
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <label class="px-3.5 py-2 rounded-xl bg-sky-600 text-white font-bold cursor-pointer shadow hover:opacity-90 transition">
+                  📷 ${isEn ? 'Upload Photo' : 'ပုံတင်မည်'}
+                  <input type="file" accept="image/*" class="hidden" onchange="app.uploadProfileImage(event)">
+                </label>
+                ${this.state.profileImage ? `<button type="button" onclick="app.clearProfileImage();app.openEditAccountNameModal()" class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-500 font-bold">✕ ${isEn ? 'Remove' : 'ဖယ်ရှား'}</button>` : ''}
+              </div>
+            </div>
             <form onsubmit="app.saveAccountNameForm(event)" class="space-y-3 text-xs">
-              <input name="accountName" required maxlength="40" value="${escapeHtml(this.state.accountName || 'ကျောင်းသား')}"
-                placeholder="သင့်နာမည် ထည့်ပါ"
+              <input name="accountName" required maxlength="40" value="${escapeHtml(this.state.accountName || (isEn ? 'Student' : 'ကျောင်းသား'))}"
+                placeholder="${isEn ? 'Enter your name' : 'သင့်နာမည် ထည့်ပါ'}"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/25 font-bold outline-none focus:border-emerald-500">
               <div class="flex justify-end gap-2">
-                <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl glass font-bold">ပယ်ဖျက်မည်</button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">သိမ်းမည်</button>
+                <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl glass font-bold">${isEn ? 'Cancel' : 'ပယ်ဖျက်မည်'}</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">${isEn ? 'Save' : 'သိမ်းမည်'}</button>
               </div>
             </form>
           </div>
         `);
+      },
+
+      uploadProfileImage(e) {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const isEn = this.state.language === 'en';
+        if (f.size > 2 * 1024 * 1024) return this.toast(isEn ? 'Profile image must be under 2MB' : 'ပုံအရွယ်အစား 2MB ထက် မကျော်ရပါ', 'warn');
+        const r = new FileReader();
+        r.onload = () => {
+          this.state.profileImage = String(r.result || '');
+          this.save();
+          this.syncHeader();
+          if (this.tab === 'settings') this.switchTab('settings');
+          if (!document.getElementById('modal-overlay').classList.contains('hidden')) this.openEditAccountNameModal();
+          this.toast(isEn ? 'Profile photo updated!' : 'ပရိုဖိုင်ပုံ ပြောင်းပြီးပါပြီ!');
+        };
+        r.readAsDataURL(f);
+      },
+
+      clearProfileImage() {
+        this.state.profileImage = '';
+        this.save();
+        this.syncHeader();
+        if (this.tab === 'settings') this.switchTab('settings');
+        this.toast(this.state.language === 'en' ? 'Profile photo removed' : 'ပရိုဖိုင်ပုံ ဖယ်ရှားပြီးပါပြီ');
       },
 
       saveAccountNameForm(e) {
@@ -1250,8 +1354,188 @@
       applyTheme() {
         const dark = this.state.theme === 'dark';
         document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.lang = this.state.language === 'en' ? 'en' : 'my';
+        const bgColors = {
+          forest: '#04120e',
+          midnight: '#06101f',
+          purple: '#120821',
+          rose: '#1c0812',
+          slate: '#0f172a',
+          custom: this.state.customBgColor || '#04120e'
+        };
+        const accentMap = {
+          emerald: '#10b981',
+          sky: '#0ea5e9',
+          violet: '#8b5cf6',
+          amber: '#f59e0b',
+          rose: '#f43f5e',
+          cyan: '#06b6d4'
+        };
+        document.documentElement.style.setProperty('--accent', accentMap[this.state.themeColor] || '#10b981');
+        if (this.state.customBgImage) {
+          document.body.style.backgroundImage = `linear-gradient(rgba(4,18,14,${dark ? 0.68 : 0.42}), rgba(4,18,14,${dark ? 0.78 : 0.5})), url('${this.state.customBgImage}')`;
+          document.body.style.backgroundSize = 'cover';
+          document.body.style.backgroundPosition = 'center';
+          document.body.style.backgroundAttachment = 'fixed';
+        } else {
+          document.body.style.backgroundImage = '';
+          document.body.style.backgroundSize = '';
+          document.body.style.backgroundPosition = '';
+          document.body.style.backgroundAttachment = '';
+        }
+        if (dark) {
+          document.body.style.backgroundColor = bgColors[this.state.bgTheme] || bgColors.forest;
+        } else {
+          document.body.style.backgroundColor = '';
+        }
+        // Apply custom Sidebar / Border Theme color & image
+        const aside = document.getElementById('desktop-sidebar');
+        if (aside) {
+          if (this.state.sidebarBgImage) {
+            aside.style.backgroundImage = `linear-gradient(rgba(4,18,14,${dark ? 0.65 : 0.35}), rgba(4,18,14,${dark ? 0.78 : 0.45})), url('${this.state.sidebarBgImage}')`;
+            aside.style.backgroundSize = 'cover';
+            aside.style.backgroundPosition = 'center';
+          } else {
+            aside.style.backgroundImage = '';
+            aside.style.backgroundSize = '';
+            aside.style.backgroundPosition = '';
+          }
+          aside.style.backgroundColor = this.state.sidebarBgColor || '';
+        }
         const im = document.getElementById('theme-icon-m');
         if (im) im.textContent = dark ? '☀️' : '🌙';
+      },
+      setSidebarBgColor(hex) {
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return;
+        this.state.sidebarBgColor = hex;
+        if (this.state.syncColors) {
+          this.state.customBgColor = hex;
+          this.state.bgTheme = 'custom';
+        }
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+      },
+      toggleSyncColors(checked) {
+        this.state.syncColors = !!checked;
+        if (this.state.syncColors) {
+          const shared = this.state.sidebarBgColor || this.state.customBgColor || '#04120e';
+          this.state.sidebarBgColor = shared;
+          this.state.customBgColor = shared;
+          this.state.bgTheme = 'custom';
+        }
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+      },
+      applySameColors() {
+        const shared = this.state.customBgColor || this.state.sidebarBgColor || '#04120e';
+        this.state.syncColors = true;
+        this.state.sidebarBgColor = shared;
+        this.state.customBgColor = shared;
+        this.state.bgTheme = 'custom';
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+        this.toast(this.state.language === 'en' ? 'Same colour applied to Theme & Background!' : 'Theme နှင့် Background အရောင် အတူတူ ထားပြီးပါပြီ!');
+      },
+      uploadSidebarBgImage(e) {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const isEn = this.state.language === 'en';
+        if (f.size > 3 * 1024 * 1024) return this.toast(isEn ? 'Image must be under 3MB' : 'ပုံအရွယ်အစား 3MB ထက် မကျော်ရပါ', 'warn');
+        const r = new FileReader();
+        r.onload = () => {
+          this.state.sidebarBgImage = String(r.result || '');
+          this.applyTheme();
+          this.save();
+          if (this.tab === 'settings') this.switchTab('settings');
+          this.toast(isEn ? 'Sidebar image updated!' : 'ဘေးဘောင်ပုံ ပြောင်းပြီးပါပြီ!');
+        };
+        r.readAsDataURL(f);
+      },
+      clearSidebarBgImage() {
+        this.state.sidebarBgImage = '';
+        this.state.sidebarBgColor = '';
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+        this.toast(this.state.language === 'en' ? 'Sidebar theme reset' : 'ဘေးဘောင် Theme ပြန်စပြီးပါပြီ');
+      },
+      setThemeColor(colorId) {
+        this.state.themeColor = colorId;
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+      },
+      setBgTheme(themeId) {
+        this.state.bgTheme = themeId;
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+      },
+      setCustomBgColor(hex) {
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return;
+        this.state.customBgColor = hex;
+        this.state.bgTheme = 'custom';
+        if (this.state.syncColors) {
+          this.state.sidebarBgColor = hex;
+        }
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+      },
+      uploadBgImage(e) {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        if (f.size > 3 * 1024 * 1024) return this.toast(this.state.language === 'en' ? 'Image must be under 3MB' : 'ပုံအရွယ်အစား 3MB ထက် မကျော်ရပါ', 'warn');
+        const r = new FileReader();
+        r.onload = () => {
+          this.state.customBgImage = String(r.result || '');
+          this.applyTheme();
+          this.save();
+          if (this.tab === 'settings') this.switchTab('settings');
+          this.toast(this.state.language === 'en' ? 'Background image updated!' : 'နောက်ခံပုံ ပြောင်းပြီးပါပြီ!');
+        };
+        r.readAsDataURL(f);
+      },
+      clearBgImage() {
+        this.state.customBgImage = '';
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+        this.toast(this.state.language === 'en' ? 'Background image removed' : 'နောက်ခံပုံ ဖယ်ရှားပြီးပါပြီ');
+      },
+      resetAppearance() {
+        this.state.themeColor = 'emerald';
+        this.state.bgTheme = 'forest';
+        this.state.customBgColor = '';
+        this.state.customBgImage = '';
+        this.state.sidebarBgColor = '';
+        this.state.sidebarBgImage = '';
+        this.state.syncColors = false;
+        this.applyTheme();
+        this.save();
+        if (this.tab === 'settings') this.switchTab('settings');
+        this.toast(this.state.language === 'en' ? 'Appearance reset to default' : 'Theme နှင့် နောက်ခံကို မူလအတိုင်း ပြန်ထားပြီးပါပြီ');
+      },
+      setLanguage(lang) {
+        this.state.language = lang === 'en' ? 'en' : 'my';
+        const isEn = this.state.language === 'en';
+        this.tabs = [
+          { id: 'dashboard', label: isEn ? 'Home' : 'ပင်မ', icon: '🏡' },
+          { id: 'timer', label: isEn ? 'Timer' : 'အချိန်မှတ်', icon: '⏳' },
+          { id: 'lessons', label: isEn ? 'Lessons' : 'သင်ခန်းစာ', icon: '📖' },
+          { id: 'achievements', label: isEn ? 'Badges' : 'တံဆိပ်များ', icon: '🏅' },
+          { id: 'analytics', label: isEn ? 'Analytics' : 'မှတ်တမ်း', icon: '📊' },
+          { id: 'settings', label: isEn ? 'Settings' : 'ဆက်တင်', icon: '⚙️' }
+        ];
+        this.applyTheme();
+        this.renderSidebarFooter();
+        this.renderNav();
+        this.save();
+        this.switchTab(this.tab);
+        this.toast(isEn ? 'Language switched to English' : 'ဘာသာစကားကို မြန်မာဘာသာသို့ ပြောင်းပြီးပါပြီ');
       },
       toggleSidebar() {
         this.sidebarCollapsed = !this.sidebarCollapsed;
@@ -1280,28 +1564,23 @@
       renderSidebarFooter() {
         const footer = document.getElementById('sidebar-footer');
         if (!footer) return;
-        const dark = this.state.theme === 'dark';
         const now = new Date();
         const shortTime = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Yangon', hour: '2-digit', minute: '2-digit' });
         const fullTime = now.toLocaleTimeString('en-US', { timeZone: 'Asia/Yangon', hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
         if (this.sidebarCollapsed) {
           footer.innerHTML = `
             <div title="${fullTime} MMT" class="w-11 h-11 mx-auto rounded-2xl bg-emerald-500/10 flex items-center justify-center text-[11px] font-bold text-emerald-600 dark:text-emerald-300 tabular-nums">${shortTime}</div>
-            <button type="button" onclick="app.toggleTheme()" title="Theme ပြောင်းမည်" class="w-11 h-11 mx-auto rounded-2xl hover:bg-emerald-500/10 flex items-center justify-center text-base transition">${dark ? '☀️' : '🌙'}</button>
-            <button type="button" onclick="app.toggleSidebar()" title="ပြန်ချဲ့မည် (Ctrl+B)" class="w-11 h-11 mx-auto rounded-2xl hover:bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-300 transition">
+            <button type="button" onclick="app.toggleSidebar()" title="${this.t('collapse')} (Ctrl+B)" class="w-11 h-11 mx-auto rounded-2xl hover:bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-300 transition">
               <svg class="w-4 h-4 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
             </button>`;
         } else {
           footer.innerHTML = `
             <div class="flex items-center justify-between px-3 py-2 rounded-2xl bg-emerald-500/10 text-xs">
-              <span class="opacity-75">မြန်မာစံတော်ချိန်</span>
+              <span class="opacity-75">${this.t('mmtTime')}</span>
               <span id="sidebar-clock" class="font-bold text-emerald-600 dark:text-emerald-300 tabular-nums">${fullTime}</span>
             </div>
-            <button type="button" onclick="app.toggleTheme()" class="w-full flex items-center justify-between px-4 py-2.5 rounded-2xl hover:bg-emerald-500/10 text-xs font-bold transition">
-              <span>Theme ပြောင်းမည်</span><span>${dark ? '☀️' : '🌙'}</span>
-            </button>
             <button type="button" onclick="app.toggleSidebar()" class="w-full flex items-center justify-between px-4 py-2.5 rounded-2xl hover:bg-emerald-500/10 text-xs opacity-75 hover:opacity-100 transition">
-              <span>ဘေးကပ်မည်</span>
+              <span>${this.t('collapse')}</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
             </button>`;
         }
@@ -1310,20 +1589,26 @@
       startClock() {
         let ticks = 0;
         const tick = () => {
+          const isEn = this.state?.language === 'en';
           const now = new Date();
           const t = now.toLocaleTimeString('en-US', { timeZone: 'Asia/Yangon', hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
           const shortT = now.toLocaleTimeString('en-US', { timeZone: 'Asia/Yangon', hour12: true, hour: '2-digit', minute: '2-digit' });
-          const d = now.toLocaleDateString('my-MM', { timeZone: 'Asia/Yangon', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+          const d = now.toLocaleDateString(isEn ? 'en-US' : 'my-MM', { timeZone: 'Asia/Yangon', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
           const sc = document.getElementById('sidebar-clock');
           if (sc) sc.textContent = t;
           const mc = document.getElementById('mobile-clock');
           if (mc) mc.textContent = shortT + ' MMT';
           const md = document.getElementById('mmt-date');
-          if (md) md.textContent = d + ' (မြန်မာစံတော်ချိန်)';
+          if (md) md.textContent = d + (isEn ? ' (Myanmar Time)' : ' (မြန်မာစံတော်ချိန်)');
           const cdEl = document.getElementById('top-countdown-text');
           if (cdEl) {
             const rt = this.getRealTimeRemaining();
-            cdEl.textContent = rt.diffSec > 0 ? `${rt.formatted} ကျန်ရှိတော့သည်` : 'ပန်းတိုင်ရက်သို့ ရောက်ရှိပါပြီ!';
+            if (isEn) {
+              const enFmt = `${rt.days}d ${String(rt.hours).padStart(2, '0')}:${String(rt.mins).padStart(2, '0')}:${String(rt.secs).padStart(2, '0')}`;
+              cdEl.textContent = rt.diffSec > 0 ? `${enFmt} remaining` : 'Target date reached!';
+            } else {
+              cdEl.textContent = rt.diffSec > 0 ? `${rt.formatted} ကျန်ရှိတော့သည်` : 'ပန်းတိုင်ရက်သို့ ရောက်ရှိပါပြီ!';
+            }
           }
           ticks++;
           if (ticks % 60 === 0) this.checkDayRollover();
@@ -1333,8 +1618,25 @@
       },
 
       syncHeader() {
+        const isEn = this.state?.language === 'en';
         const nameEl = document.getElementById('header-account-name');
-        if (nameEl) nameEl.textContent = this.state.accountName || 'ကျောင်းသား';
+        if (nameEl) {
+          const cur = this.state.accountName || '';
+          nameEl.textContent = (isEn && cur === 'ကျောင်းသား') ? 'Student' : (cur || (isEn ? 'Student' : 'ကျောင်းသား'));
+        }
+        const pImg = document.getElementById('header-profile-img');
+        const pSvg = document.getElementById('header-profile-svg');
+        if (pImg && pSvg) {
+          if (this.state.profileImage) {
+            pImg.src = this.state.profileImage;
+            pImg.classList.remove('hidden');
+            pSvg.classList.add('hidden');
+          } else {
+            pImg.src = '';
+            pImg.classList.add('hidden');
+            pSvg.classList.remove('hidden');
+          }
+        }
         this.syncStatusPills();
       },
 
@@ -1361,26 +1663,29 @@
 
         const daysText = document.getElementById('pill-days-text');
         if (daysText) {
+          const isEn = this.state.language === 'en';
           const daysLeft = Math.max(0, (Number(this.state.targetDays) || 30) - (Number(this.state.completedDays) || 0));
-          daysText.textContent = daysLeft === 0 ? 'ပန်းတိုင်ပြည့်!' : `ကျန် ${daysLeft} ရက်`;
+          daysText.textContent = daysLeft === 0 ? (isEn ? 'Goal Reached!' : 'ပန်းတိုင်ပြည့်!') : (isEn ? `${daysLeft}d left` : `ကျန် ${daysLeft} ရက်`);
         }
 
         const lessonsText = document.getElementById('pill-lessons-text');
         if (lessonsText) {
+          const isEn = this.state.language === 'en';
           const totalLessons = this.state.lessonsLog.length;
           const masteredLessons = this.state.lessonsLog.filter(l => l.mastered).length;
-          lessonsText.textContent = `သင်ခန်းစာ ${masteredLessons}/${totalLessons}`;
+          lessonsText.textContent = isEn ? `Lessons ${masteredLessons}/${totalLessons}` : `သင်ခန်းစာ ${masteredLessons}/${totalLessons}`;
         }
 
         const achText = document.getElementById('pill-ach-text');
         if (achText) {
+          const isEn = this.state.language === 'en';
           const totalMins = this.totalMins();
           const lessonCount = this.state.lessonsLog.length;
           const unlocked = ACHIEVEMENTS.filter(a =>
             (a.type === 'mins' && totalMins >= a.target) ||
             (a.type === 'lessons' && lessonCount >= a.target)
           ).length;
-          achText.textContent = `တံဆိပ် ${unlocked}/${ACHIEVEMENTS.length}`;
+          achText.textContent = isEn ? `Badges ${unlocked}/${ACHIEVEMENTS.length}` : `တံဆိပ် ${unlocked}/${ACHIEVEMENTS.length}`;
         }
         this.syncLiveBanner();
       },
@@ -1538,6 +1843,7 @@
        - VIEW: DASHBOARD
        - ===================================================================== */
       viewDashboard() {
+        const isEn = this.state.language === 'en';
         const tm = this.todayMins();
         const tmSec = tm * 60;
         const gmSec = this.effectiveGoalSeconds();
@@ -1571,11 +1877,13 @@
         const rolloverSec = Number(this.state.rolloverSeconds) || 0;
         const showRollover = rolloverCount > 0 || rolloverSec > 0;
 
-        const filteredLessons = this.state.lessonsLog.filter(l => {
+        // Strictly show ONLY today's lessons on Dashboard
+        const todayLessons = this.state.lessonsLog.filter(l => l.date === tk);
+        const filteredLessons = todayLessons.filter(l => {
           if (this.dashFilter !== 'All' && l.subject !== this.dashFilter) return false;
           if (this.dashPeriodFilter !== 'all' && l.period !== this.dashPeriodFilter) return false;
           return true;
-        }).slice(0, 8);
+        });
 
         const showBackup = this.shouldShowBackupReminder();
 
@@ -1586,50 +1894,48 @@
                 <div class="flex items-center gap-2.5">
                   <span class="text-2xl">⏰</span>
                   <div>
-                    <p class="font-bold text-amber-700 dark:text-amber-300">ယခင်ရက်မှ ကျန်ရှိနေသော စာနှင့် အချိန် သတိပေးချက်</p>
-                    <p class="opacity-85 mt-0.5">
-                      ${rolloverCount > 0 ? `မပြီးသေးသော သင်ခန်းစာ <b>${rolloverCount} ခု</b>` : ''}
-                      ${rolloverCount > 0 && rolloverSec > 0 ? ' • ' : ''}
-                      ${rolloverSec > 0 ? `ထပ်ဆင့်ပေါင်းထည့်ချိန် <b>+${formatHHMMSS(rolloverSec)}</b>` : ''}
-                    </p>
+                    <p class="font-bold text-amber-700 dark:text-amber-300">${isEn ? 'Pending items from previous days' : 'ယခင်ရက်မှ ကျန်ရှိနေသော စာများ'}</p>
+                    <p class="opacity-80 mt-0.5">${isEn ? `${rolloverCount} unfinished lessons • ${formatHHMMSS(rolloverSec)} carried over` : `မပြီးသေးသော သင်ခန်းစာ ${rolloverCount} ခု • ကျန်ရှိချိန် ${formatHHMMSS(rolloverSec)}`}</p>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" onclick="app.moveRolloverToToday()" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white font-bold shadow">ယနေ့သို့ ရွှေ့မည်</button>
-                  <button type="button" onclick="app.dismissRolloverNotice()" class="px-3 py-2 rounded-xl glass font-bold">ပိတ်မည်</button>
+                  ${rolloverCount > 0 ? `<button type="button" onclick="app.moveRolloverToToday()" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white font-bold shadow">${isEn ? 'Move to Today' : 'ယနေ့သို့ ရွှေ့မည်'}</button>` : ''}
+                  <button type="button" onclick="app.dismissRolloverNotice()" class="px-3 py-2 rounded-xl glass font-bold">${isEn ? 'Dismiss' : 'ပိတ်မည်'}</button>
                 </div>
               </div>
             ` : ''}
 
             ${showBackup ? `
-              <div class="rounded-3xl p-4 bg-amber-500/15 border border-amber-500/35 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="rounded-3xl p-4 bg-sky-500/15 border border-sky-500/35 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div class="flex items-center gap-2.5">
                   <span class="text-xl">💾</span>
                   <div>
-                    <p class="font-bold text-amber-700 dark:text-amber-300">အပတ်စဉ် Backup သတိပေးချက်</p>
-                    <p class="opacity-80 mt-0.5">ဒေတာနှင့် ပုံ/ဖိုင်များ မဆုံးရှုံးစေရန် Save Code သို့မဟုတ် Backup JSON ထုတ်သိမ်းထားပါ။</p>
+                    <p class="font-bold text-sky-700 dark:text-sky-300">${isEn ? 'Weekly Backup Reminder' : 'အပတ်စဉ် Backup သတိပေးချက်'}</p>
+                    <p class="opacity-80 mt-0.5">${isEn ? 'Save a Save Code or JSON backup so you never lose your data.' : 'ဒေတာနှင့် ပုံများ မဆုံးရှုံးစေရန် Save Code သို့မဟုတ် Backup JSON ထုတ်သိမ်းထားပါ။'}</p>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" onclick="app.openSaveCodeModal('save')" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white font-bold shadow">🔑 Save Code</button>
-                  <button type="button" onclick="app.exportJSON(true)" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white font-bold shadow">Backup ထုတ်မည်</button>
-                  <button type="button" onclick="app.snoozeBackupReminder()" class="px-3 py-2 rounded-xl glass font-bold">၃ ရက်ရွှေ့မည်</button>
+                  <button type="button" onclick="app.openSaveCodeModal('save')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">🔑 Save Code</button>
+                  <button type="button" onclick="app.exportJSON(true)" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white font-bold shadow">${isEn ? 'Backup' : 'Backup ထုတ်မည်'}</button>
+                  <button type="button" onclick="app.snoozeBackupReminder()" class="px-3 py-2 rounded-xl glass font-bold">${isEn ? 'Snooze 3d' : '၃ ရက်ရွှေ့မည်'}</button>
                 </div>
               </div>
             ` : ''}
 
-            <!-- Prominent Top Countdown Banner (e.g., 56 ရက် 04:07:15 ကျန်ရှိနေသေးသည်) -->
+            <!-- Prominent Top Countdown Banner -->
             <div class="glass rounded-3xl p-5 md:p-6 border border-emerald-500/40 bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-sky-500/20 text-center space-y-2 shadow-lg">
               <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>စာကျက်မည့် ကာလ လက်ကျန်အချိန်</span>
+                <span>${this.t('planLeft')}</span>
               </div>
               <div id="top-countdown-text" class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-wide text-emerald-800 dark:text-emerald-100 tabular-nums">
-                ${daysLeft === 0 ? `ပန်းတိုင်ပြည့်! • ${formatHHMMSS(Math.max(0, gmSec - tmSec))}` : `${daysLeft} ရက် ${formatHHMMSS(Math.max(0, gmSec - tmSec))} ကျန်ရှိနေသေးသည်`}
+                ${isEn
+                  ? (daysLeft === 0 ? `Goal reached! • ${formatHHMMSS(Math.max(0, gmSec - tmSec))}` : `${daysLeft}d ${formatHHMMSS(Math.max(0, gmSec - tmSec))} remaining`)
+                  : (daysLeft === 0 ? `ပန်းတိုင်ပြည့်! • ${formatHHMMSS(Math.max(0, gmSec - tmSec))}` : `${daysLeft} ရက် ${formatHHMMSS(Math.max(0, gmSec - tmSec))} ကျန်ရှိနေသေးသည်`)}
               </div>
               <p class="text-[11px] opacity-80">
-                နောက်ဆုံးရက် (End Date): <b>${escapeHtml(endDate)}</b> • စုစုပေါင်း <b>${this.state.targetDays} ရက်</b>
-                <button type="button" onclick="app.openEditPlanModal()" class="ml-2 underline font-bold text-sky-600 dark:text-sky-300 hover:opacity-80">✏️ ပြင်မည်</button>
+                ${this.t('endDate')}: <b>${escapeHtml(endDate)}</b> • ${this.t('totalDays')} <b>${this.state.targetDays} ${this.t('days')}</b>
+                <button type="button" onclick="app.openEditPlanModal()" class="ml-2 underline font-bold text-sky-600 dark:text-sky-300 hover:opacity-80">✏️ ${this.t('edit')}</button>
               </p>
             </div>
 
@@ -1637,20 +1943,20 @@
             <div class="glass rounded-3xl p-6 space-y-4">
               <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">ယနေ့ ရည်မှန်းချက် • ${this.state.targetDays} ရက် စီမံကိန်း (${daysLeft === 0 ? 'ပန်းတိုင်ပြည့်!' : `ကျန် ${daysLeft} ရက်`})</span>
+                  <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">${this.t('todayGoal')} • ${this.state.targetDays} ${this.t('days')} (${daysLeft === 0 ? (isEn ? 'Done!' : 'ပန်းတိုင်ပြည့်!') : (isEn ? `${daysLeft}d left` : `ကျန် ${daysLeft} ရက်`)})</span>
                   <h2 id="hero-target-disp" class="text-2xl md:text-3xl font-bold mt-1 tabular-nums">${formatHHMMSS(tmSec)} / ${formatHHMMSS(gmSec)}</h2>
-                  <p class="text-xs opacity-75 mt-1">စုစုပေါင်း: ${doneHours} / ${totalTargetHours} နာရီ • ရက်စီမံကိန်း (${planPct}%)${rolloverSec > 0 ? ` • မနေ့ကကျန် +${formatHHMMSS(rolloverSec)}` : ''}</p>
+                  <p class="text-xs opacity-75 mt-1">${isEn ? 'Total' : 'စုစုပေါင်း'}: ${doneHours} / ${totalTargetHours} ${this.t('hours')} • ${isEn ? 'Plan' : 'ရက်စီမံကိန်း'} (${planPct}%)${rolloverSec > 0 ? ` • ${isEn ? 'Rollover' : 'မနေ့ကကျန်'} +${formatHHMMSS(rolloverSec)}` : ''}</p>
                 </div>
                 <button type="button" onclick="app.switchTab('timer')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold shadow-lg transition active:scale-95">
-                  ⏳ စာစကျက်မယ်
+                  ⏳ ${this.t('startStudy')}
                 </button>
               </div>
               <div class="h-3.5 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden p-0.5">
                 <div id="hero-target-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all" style="width:${pct}%"></div>
               </div>
               <div class="flex justify-between text-[11px] opacity-75">
-                <span id="hero-target-pct">ယနေ့ တိုးတက်မှု: ${pct}%</span>
-                <span id="hero-target-rem" class="tabular-nums">ကျန်ရှိချိန်: ${formatHHMMSS(Math.max(0, gmSec - tmSec))}</span>
+                <span id="hero-target-pct">${this.t('todayProgress')}: ${pct}%</span>
+                <span id="hero-target-rem" class="tabular-nums">${this.t('remaining')}: ${formatHHMMSS(Math.max(0, gmSec - tmSec))}</span>
               </div>
             </div>
 
@@ -1659,28 +1965,28 @@
               <div onclick="app.switchTab('achievements')" class="cursor-pointer glass rounded-3xl p-5 hover:border-amber-400/50 transition">
                 <div class="flex items-center justify-between mb-2">
                   <span class="text-2xl">🏅</span>
-                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-300">တံဆိပ်</span>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-300">${isEn ? 'Badges' : 'တံဆိပ်'}</span>
                 </div>
-                <p class="text-xs opacity-70">အောင်မြင်မှု တံဆိပ်များ</p>
+                <p class="text-xs opacity-70">${this.t('achievements')}</p>
                 <h3 class="text-2xl font-bold mt-0.5">${unlockedAchCount} <span class="text-xs opacity-60">/ ${ACHIEVEMENTS.length}</span></h3>
               </div>
 
               <div onclick="app.switchTab('lessons')" class="cursor-pointer glass rounded-3xl p-5 hover:border-emerald-400/50 transition">
                 <div class="flex items-center justify-between mb-2">
                   <span class="text-2xl">📖</span>
-                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300">6 ဘာသာ</span>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300">${isEn ? '6 Subjects' : '6 ဘာသာ'}</span>
                 </div>
-                <p class="text-xs opacity-70">လေ့လာခဲ့သော သင်ခန်းစာ</p>
-                <h3 class="text-2xl font-bold mt-0.5">${lessonCount} <span class="text-xs opacity-60">(${masteredCount} ပိုင်နိုင်)</span></h3>
+                <p class="text-xs opacity-70">${this.t('lessons')}</p>
+                <h3 class="text-2xl font-bold mt-0.5">${lessonCount} <span class="text-xs opacity-60">(${masteredCount} ${isEn ? 'done' : 'ပိုင်နိုင်'})</span></h3>
               </div>
 
               <div onclick="app.switchTab('analytics')" class="cursor-pointer glass rounded-3xl p-5 hover:border-sky-400/50 transition">
                 <div class="flex items-center justify-between mb-2">
                   <span class="text-2xl">📊</span>
-                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-600 dark:text-sky-300">မှတ်တမ်း</span>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-600 dark:text-sky-300">${isEn ? 'Log' : 'မှတ်တမ်း'}</span>
                 </div>
-                <p class="text-xs opacity-70">စုစုပေါင်း စာကျက်ချိန်</p>
-                <h3 class="text-2xl font-bold mt-0.5">${doneHours} <span class="text-xs opacity-60">နာရီ</span></h3>
+                <p class="text-xs opacity-70">${this.t('totalStudyTime')}</p>
+                <h3 class="text-2xl font-bold mt-0.5">${doneHours} <span class="text-xs opacity-60">${this.t('hours')}</span></h3>
               </div>
             </div>
 
@@ -1688,12 +1994,12 @@
             <div class="glass rounded-3xl p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="font-bold text-base">🔥 ၁၄ ရက် စာကျက်မှတ်တမ်း (Streak: ${this.state.streak || 0} ရက်)</h3>
-                  <p class="text-[11px] opacity-70">ရည်မှန်းချက်ပြည့်သောရက်: အစိမ်းရောင် • မပြည့်သေးသောရက်: အနီရောင်</p>
+                  <h3 class="font-bold text-base">🔥 ${isEn ? `14-Day Study Streak (Streak: ${this.state.streak || 0} days)` : `၁၄ ရက် စာကျက်မှတ်တမ်း (Streak: ${this.state.streak || 0} ရက်)`}</h3>
+                  <p class="text-[11px] opacity-70">${isEn ? 'Goal met: Green • Not met yet: Red' : 'ရည်မှန်းချက်ပြည့်သောရက်: အစိမ်းရောင် • မပြည့်သေးသောရက်: အနီရောင်'}</p>
                 </div>
                 <div class="flex items-center gap-3 text-[11px] font-bold">
-                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ပြည့်</span>
-                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> မပြည့်</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ${isEn ? 'Met' : 'ပြည့်'}</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> ${isEn ? 'Missed' : 'မပြည့်'}</span>
                 </div>
               </div>
               <div class="grid grid-cols-7 sm:grid-cols-14 gap-1.5">
@@ -1706,23 +2012,23 @@
               </div>
             </div>
 
-            <!-- Dashboard Lessons Quick Filter & Cards -->
+            <!-- Dashboard Lessons Quick Filter & Cards (Today ONLY) -->
             <div class="glass rounded-3xl p-6 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="font-bold text-lg">📖 လေ့လာရန် သင်ခန်းစာများ</h3>
-                  <p class="text-xs opacity-70">ဘာသာရပ်နှင့် အချိန်ပိုင်းအလိုက် အမြန်စစ်ထုတ်ပြီး စတင်လေ့လာနိုင်ပါသည်</p>
+                  <h3 class="font-bold text-lg">📖 ${this.t('todayLessons')}</h3>
+                  <p class="text-xs opacity-70">${isEn ? `Showing only lessons scheduled for today (${escapeHtml(tk)})` : `ယနေ့ (${escapeHtml(tk)}) အတွက် သတ်မှတ်ထားသော သင်ခန်းစာများကိုသာ ပြသထားပါသည်`}</p>
                 </div>
                 <div class="flex flex-wrap gap-2 text-xs">
-                  <button type="button" onclick="app.openAddLesson()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ အသစ်ထည့်မည်</button>
-                  <button type="button" onclick="app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">အားလုံးကြည့် →</button>
+                  <button type="button" onclick="app.openAddLesson('${this.dashFilter !== 'All' ? escapeHtml(this.dashFilter) : ''}','${tk}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">${this.t('addTodayLesson')}</button>
+                  <button type="button" onclick="app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">${this.t('viewAll')}</button>
                 </div>
               </div>
 
               <!-- Subject Filter Chips -->
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="app.dashFilter='All';app.switchTab('dashboard')"
-                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashFilter === 'All' ? 'bg-emerald-600 text-white shadow' : 'glass'}">အားလုံး</button>
+                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashFilter === 'All' ? 'bg-emerald-600 text-white shadow' : 'glass'}">${this.t('all')}</button>
                 ${LESSON_SUBJECTS.map(sub => {
                   const active = this.dashFilter === sub;
                   return `<button type="button" onclick="app.dashFilter='${sub}';app.switchTab('dashboard')"
@@ -1734,10 +2040,10 @@
               <!-- Period Filter Chips -->
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="app.dashPeriodFilter='all';app.switchTab('dashboard')"
-                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">အချိန်ပိုင်း အားလုံး</button>
+                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">${this.t('allPeriods')}</button>
                 ${PERIODS.map(p => `
                   <button type="button" onclick="app.dashPeriodFilter='${p.id}';app.switchTab('dashboard')"
-                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${p.label}</button>
+                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${isEn ? (p.id === 'morning' ? '🌅 Morning' : p.id === 'afternoon' ? '☀️ Afternoon' : '🌙 Night') : p.label}</button>
                 `).join('')}
               </div>
 
@@ -1754,14 +2060,14 @@
                           <button type="button" onclick="app.openLessonFromDashboard('${escapeHtml(l.id)}')" class="text-left min-w-0 flex-1 space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${escapeHtml(getSubjectColor(l.subject))}">${escapeHtml(l.subject)}</span>
-                              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300">${pm.label}</span>
+                              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300">${isEn ? (l.period === 'morning' ? '🌅 Morning' : l.period === 'afternoon' ? '☀️ Afternoon' : '🌙 Night') : pm.label}</span>
                               ${ch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">${escapeHtml(ch)}</span>` : ''}
                               ${num ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-sky-300">${escapeHtml(num)}</span>` : ''}
                             </div>
                             <p class="font-bold text-sm truncate">${escapeHtml(l.title)}</p>
                           </button>
                           <button type="button" onclick="app.toggleLessonMastered('${escapeHtml(l.id)}');app.switchTab('dashboard')"
-                            title="${l.mastered ? 'ပြန်လှန်ရန် ပြောင်းမည်' : 'ပြီးမြောက်ကြောင်း မှတ်မည်'}"
+                            title="${l.mastered ? (isEn ? 'Mark for review' : 'ပြန်လှန်ရန် ပြောင်းမည်') : (isEn ? 'Mark completed' : 'ပြီးမြောက်ကြောင်း မှတ်မည်')}"
                             class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 border transition ${l.mastered ? 'bg-emerald-500 border-emerald-400 text-white' : 'border-emerald-500/35 hover:bg-emerald-500/15'}">
                             ${l.mastered ? '✓' : ''}
                           </button>
@@ -1784,8 +2090,9 @@
                   }).join('')}
                 </div>
               ` : `
-                <div class="rounded-2xl p-6 bg-black/5 dark:bg-black/20 text-center text-xs opacity-70">
-                  သင်ခန်းစာ မရှိသေးပါ — “+ အသစ်ထည့်မည်” ကို နှိပ်ပြီး စတင်ထည့်သွင်းနိုင်ပါသည်
+                <div class="rounded-2xl p-6 bg-black/5 dark:bg-black/20 text-center space-y-2.5 text-xs">
+                  <p class="opacity-75">${isEn ? `No lessons scheduled for today (${escapeHtml(tk)})` : `ယနေ့ (${escapeHtml(tk)}) အတွက် ကျက်ရမည့် သင်ခန်းစာ မရှိသေးပါ`}</p>
+                  <button type="button" onclick="app.openAddLesson('${this.dashFilter !== 'All' ? escapeHtml(this.dashFilter) : ''}','${tk}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">${this.t('addTodayLesson')}</button>
                 </div>
               `}
             </div>
@@ -1818,6 +2125,7 @@
       },
 
       viewTimer() {
+        const isEn = this.state.language === 'en';
         const isToday = this.timer.mode === 'today';
         const isRest = this.timer.pomodoroEnabled && this.timer.breakPhase === 'rest';
         const activeDate = this.timer.activeDate || todayKey();
@@ -1831,11 +2139,11 @@
         });
         const circ = 2 * Math.PI * 92;
         const soundTypes = [
-          { id: 'rain', label: '🌧 မိုးသံ' },
+          { id: 'rain', label: isEn ? '🌧 Rain' : '🌧 မိုးသံ' },
           { id: 'white', label: '🌬 White Noise' },
-          { id: 'flute', label: '🪈 ပုလွေသံ' },
-          { id: 'ocean', label: '🌊 လှိုင်းသံ' },
-          { id: 'fireplace', label: '🔥 မီးဖိုသံ' }
+          { id: 'flute', label: isEn ? '🪈 Flute' : '🪈 ပုလွေသံ' },
+          { id: 'ocean', label: isEn ? '🌊 Ocean' : '🌊 လှိုင်းသံ' },
+          { id: 'fireplace', label: isEn ? '🔥 Fireplace' : '🔥 မီးဖိုသံ' }
         ];
 
         return `
@@ -1845,11 +2153,11 @@
               <div class="flex flex-wrap items-center justify-center gap-2">
                 <button type="button" onclick="app.setTimerMode('today')"
                   class="px-4 py-2 rounded-xl text-xs font-bold transition ${isToday ? 'bg-emerald-600 text-white shadow' : 'glass'}">
-                  📅 TODAY (တစ်ရက်ကျန်ချိန်)
+                  ${isEn ? '📅 TODAY (Daily Goal)' : '📅 TODAY (တစ်ရက်ကျန်ချိန်)'}
                 </button>
                 <button type="button" onclick="app.setTimerMode('lesson')"
                   class="px-4 py-2 rounded-xl text-xs font-bold transition ${!isToday ? 'bg-emerald-600 text-white shadow' : 'glass'}">
-                  📖 LESSON (သင်ခန်းစာအချိန်)
+                  ${isEn ? '📖 LESSON (By Lesson)' : '📖 LESSON (သင်ခန်းစာအချိန်)'}
                 </button>
               </div>
 
@@ -1860,15 +2168,15 @@
                     <input type="date" value="${escapeHtml(activeDate)}" onchange="app.onTimerDateSelect(this.value)"
                       class="px-3 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-emerald-500/30 font-bold outline-none">
                     <button type="button" onclick="app.onTimerDateSelect('${todayKey()}')"
-                      class="px-3 py-2 rounded-xl glass font-bold hover:bg-emerald-500/15 transition">ယနေ့</button>
+                      class="px-3 py-2 rounded-xl glass font-bold hover:bg-emerald-500/15 transition">${isEn ? 'Today' : 'ယနေ့'}</button>
                     <select onchange="app.onTimerSubjectSelect(this.value)"
                       class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-emerald-500/30 font-bold text-emerald-700 dark:text-emerald-300 outline-none">
                       ${LESSON_SUBJECTS.map(sub => `<option value="${sub}" ${activeSub === sub ? 'selected' : ''}>${sub}</option>`).join('')}
                     </select>
                     <select onchange="app.onTimerPeriodSelect(this.value)"
                       class="px-3 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-teal-500/30 font-bold text-teal-700 dark:text-teal-300 outline-none">
-                      <option value="all" ${activePeriod === 'all' ? 'selected' : ''}>အချိန်ပိုင်း အားလုံး</option>
-                      ${PERIODS.map(p => `<option value="${p.id}" ${activePeriod === p.id ? 'selected' : ''}>${p.label}</option>`).join('')}
+                      <option value="all" ${activePeriod === 'all' ? 'selected' : ''}>${isEn ? 'All Periods' : 'အချိန်ပိုင်း အားလုံး'}</option>
+                      ${PERIODS.map(p => `<option value="${p.id}" ${activePeriod === p.id ? 'selected' : ''}>${isEn ? (p.id === 'morning' ? '🌅 Morning' : p.id === 'afternoon' ? '☀️ Afternoon' : '🌙 Night') : p.label}</option>`).join('')}
                     </select>
                   </div>
 
@@ -1876,7 +2184,7 @@
                     ${matchingLessons.length > 0 ? `
                       <select onchange="app.onTimerLessonSelect(this.value)"
                         class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-sky-500/30 font-bold text-sky-700 dark:text-sky-300 outline-none max-w-full">
-                        <option value="" ${!this.timer.activeLessonId ? 'selected' : ''}>📚 ဘာသာရပ်အတိုင်းပဲ (${escapeHtml(activeSub)})</option>
+                        <option value="" ${!this.timer.activeLessonId ? 'selected' : ''}>${isEn ? `📚 Subject only (${escapeHtml(activeSub)})` : `📚 ဘာသာရပ်အတိုင်းပဲ (${escapeHtml(activeSub)})`}</option>
                         ${matchingLessons.map(l => {
                           const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
                           const lbl = [l.title, ch, num].filter(Boolean).join(' • ');
@@ -1885,10 +2193,10 @@
                       </select>
                     ` : `
                       <span class="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] opacity-80">
-                        ဤရက်တွင် ${escapeHtml(activeSub)} အခန်းမရှိပါ (ဘာသာရပ်အတိုင်းပဲ သွားမည်)
+                        ${isEn ? `No ${escapeHtml(activeSub)} lessons for this date (subject mode)` : `ဤရက်တွင် ${escapeHtml(activeSub)} အခန်းမရှိပါ (ဘာသာရပ်အတိုင်းပဲ သွားမည်)`}
                       </span>
                       <button type="button" onclick="app.openAddLesson('${escapeHtml(activeSub)}','${escapeHtml(activeDate)}')"
-                        class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ အခန်းထည့်မည်</button>
+                        class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">${isEn ? '+ Add Lesson' : '+ အခန်းထည့်မည်'}</button>
                     `}
                   </div>
                 </div>
@@ -1896,12 +2204,12 @@
 
               <!-- Quick Time Presets + Custom Minutes -->
               <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs">
-                <span class="opacity-70 font-bold mr-1">အချိန်ရွေးရန်:</span>
+                <span class="opacity-70 font-bold mr-1">${isEn ? 'Duration:' : 'အချိန်ရွေးရန်:'}</span>
                 ${[15, 30, 45, 60].map(m => `
                   <button type="button" onclick="app.setTimerPresetMinutes(${m})"
                     class="px-3 py-1.5 rounded-xl font-bold transition ${Math.round(this.timer.totalSeconds / 60) === m && !this.timer.pomodoroEnabled ? 'bg-emerald-600 text-white shadow' : 'glass hover:bg-emerald-500/15'}">${m}m</button>
                 `).join('')}
-                <input type="number" min="1" max="600" placeholder="မိနစ်"
+                <input type="number" min="1" max="600" placeholder="${isEn ? 'Min' : 'မိနစ်'}"
                   onchange="if(this.value>0) app.setTimerPresetMinutes(parseInt(this.value,10))"
                   class="w-16 px-2 py-1.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/25 text-center font-bold outline-none focus:border-emerald-500">
               </div>
@@ -1914,19 +2222,19 @@
                 </button>
                 <button type="button" onclick="app.toggleTickSound()"
                   class="px-3.5 py-1.5 rounded-full font-bold border transition ${this.state.tickEnabled ? 'bg-amber-500/20 border-amber-500/40 text-amber-600 dark:text-amber-300' : 'glass opacity-80'}">
-                  ⏰ နာရီသံ: ${this.state.tickEnabled ? 'ON' : 'OFF'}
+                  ${isEn ? '⏰ Ticking:' : '⏰ နာရီသံ:'} ${this.state.tickEnabled ? 'ON' : 'OFF'}
                 </button>
                 ${this.timer.pomodoroEnabled ? `
                   <span class="px-3 py-1.5 rounded-full font-bold ${isRest ? 'bg-sky-500/20 text-sky-600 dark:text-sky-300' : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'}">
-                    ${isRest ? '☕ နားချိန်' : '🎯 အာရုံစိုက်ချိန်'}
+                    ${isRest ? (isEn ? '☕ Break' : '☕ နားချိန်') : (isEn ? '🎯 Focus' : '🎯 အာရုံစိုက်ချိန်')}
                   </span>
-                  <button type="button" onclick="app.skipBreakPhase()" class="px-3 py-1.5 rounded-full glass font-bold">⏭ ပြောင်းမည်</button>
+                  <button type="button" onclick="app.skipBreakPhase()" class="px-3 py-1.5 rounded-full glass font-bold">${isEn ? '⏭ Switch' : '⏭ ပြောင်းမည်'}</button>
                 ` : ''}
               </div>
 
               <!-- Click-to-Start/Pause Circular HH:MM:SS Ring -->
               <button type="button" onclick="app.toggleTimer()"
-                title="နှိပ်၍ စတင် / ခေတ္တရပ်မည်"
+                title="${isEn ? 'Click to Start / Pause' : 'နှိပ်၍ စတင် / ခေတ္တရပ်မည်'}"
                 class="timer-ring-btn relative w-56 h-56 mx-auto flex items-center justify-center rounded-full focus:outline-none">
                 <svg class="w-56 h-56" viewBox="0 0 220 220">
                   <defs>
@@ -1942,17 +2250,17 @@
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center px-4">
                   <div id="t-disp" class="text-3xl md:text-4xl font-bold tracking-wider tabular-nums ${isRest ? 'text-sky-500 dark:text-sky-300' : 'text-emerald-600 dark:text-emerald-300'}">${formatHHMMSS(this.timer.secondsLeft)}</div>
-                  <p id="t-stat" class="text-[11px] opacity-70 mt-1.5">${this.timer.running ? 'အာရုံစိုက်နေပါသည် (နှိပ်၍ ရပ်)' : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်'}</p>
+                  <p id="t-stat" class="text-[11px] opacity-70 mt-1.5">${this.timer.running ? (isEn ? 'Focusing (tap to pause)' : 'အာရုံစိုက်နေပါသည် (နှိပ်၍ ရပ်)') : (isEn ? 'Tap to Start / Resume' : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်')}</p>
                 </div>
               </button>
 
               <!-- Secondary Controls -->
               <div class="flex flex-wrap items-center justify-center gap-3">
                 <button type="button" onclick="app.resetTimer()" class="px-5 py-2.5 rounded-2xl bg-emerald-500/15 font-bold text-xs">
-                  ↺ ပြန်စမည်
+                  ${isEn ? '↺ Reset' : '↺ ပြန်စမည်'}
                 </button>
                 <button type="button" onclick="app.finishTimerEarly()" class="px-5 py-2.5 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold text-xs">
-                  ✓ ပြီးဆုံးမှတ်မည်
+                  ${isEn ? '✓ Finish Early' : '✓ ပြီးဆုံးမှတ်မည်'}
                 </button>
               </div>
             </div>
@@ -1963,8 +2271,8 @@
                 <div class="flex items-center gap-2.5">
                   <span class="text-xl">🎧</span>
                   <div>
-                    <h4 class="font-bold text-sm">နောက်ခံအသံ (Offline)</h4>
-                    <p class="text-[11px] opacity-70">အာရုံစိုက်စေမည့် အသံ ၅ မျိုး</p>
+                    <h4 class="font-bold text-sm">${isEn ? 'Ambient Sounds (Offline)' : 'နောက်ခံအသံ (Offline)'}</h4>
+                    <p class="text-[11px] opacity-70">${isEn ? '5 relaxing focus sounds' : 'အာရုံစိုက်စေမည့် အသံ ၅ မျိုး'}</p>
                   </div>
                 </div>
                 <input type="range" min="0" max="1" step="0.05" value="${audio.vol}" oninput="audio.setVol(this.value)" class="w-24 accent-emerald-500">
@@ -1982,6 +2290,7 @@
       },
 
       viewLessons() {
+        const isEn = this.state.language === 'en';
         const sv = this.lessonScheduleView || 'all';
         const periodFilter = this.lessonPeriodFilter || 'all';
         const tk = todayKey();
@@ -1990,65 +2299,154 @@
           <div class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 class="text-2xl font-bold">📖 သင်ခန်းစာများ</h2>
-                <p class="text-xs opacity-70">ခေါင်းစဉ်ကို နှိပ်၍ အခန်း၊ နံပါတ်၊ မှတ်စုနှင့် တွဲဖက်ဖိုင်များကို ကြည့်နိုင်ပါသည်</p>
+                <h2 class="text-2xl font-bold">📖 ${isEn ? 'Lessons' : 'သင်ခန်းစာများ'}</h2>
+                <p class="text-xs opacity-70">${isEn ? 'Tap a lesson title to view chapter, number, notes & attached files' : 'ခေါင်းစဉ်ကို နှိပ်၍ အခန်း၊ နံပါတ်၊ မှတ်စုနှင့် တွဲဖက်ဖိုင်များကို ကြည့်နိုင်ပါသည်'}</p>
               </div>
               <div class="flex flex-wrap gap-2 text-xs">
-                <button type="button" onclick="app.openBulkUploadModal('text')" class="px-4 py-2.5 rounded-2xl bg-sky-600 text-white font-bold shadow">📤 အများအပြား Upload</button>
-                <button type="button" onclick="app.openAddLesson()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ်</button>
+                <button type="button" onclick="app.openBulkUploadModal('text')" class="px-4 py-2.5 rounded-2xl bg-sky-600 text-white font-bold shadow">${isEn ? '📤 Bulk Upload' : '📤 အများအပြား Upload'}</button>
+                <button type="button" onclick="app.openAddLesson()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white font-bold shadow">${isEn ? '+ New Lesson' : '+ သင်ခန်းစာအသစ်'}</button>
               </div>
             </div>
 
             <!-- Schedule View Switcher -->
             <div class="flex flex-wrap items-center gap-2 text-xs">
               ${[
-                ['all', '📚 အားလုံး'],
-                ['today', '📅 ယနေ့'],
-                ['tomorrow', '🌅 မနက်ဖြန်'],
-                ['bydate', '🗓 ရက်အလိုက်']
+                ['all', isEn ? '📚 All' : '📚 အားလုံး'],
+                ['today', isEn ? '📅 Today' : '📅 ယနေ့'],
+                ['tomorrow', isEn ? '🌅 Tomorrow' : '🌅 မနက်ဖြန်'],
+                ['bydate', isEn ? '🗓 By Date' : '🗓 ရက်အလိုက်']
               ].map(([id, lbl]) => `
                 <button type="button" onclick="app.lessonScheduleView='${id}';app.switchTab('lessons')"
                   class="px-3.5 py-2 rounded-xl font-bold transition ${sv === id ? 'bg-emerald-600 text-white shadow' : 'glass'}">${lbl}</button>
               `).join('')}
               ${sv === 'bydate' ? `
                 <input type="date" value="${escapeHtml(this.selectedPlanDate || tk)}"
-                  onchange="app.selectedPlanDate=this.value;app.renderLessonsList()"
+                  onchange="app.selectCalendarDate(this.value)"
                   class="px-3 py-1.5 rounded-xl bg-black/10 dark:bg-forest-900 border border-emerald-500/25 font-bold outline-none">
-                <button type="button" onclick="app.selectedPlanDate='${tk}';app.switchTab('lessons')" class="px-3 py-1.5 rounded-xl glass font-bold">ယနေ့</button>
-                <button type="button" onclick="app.selectedPlanDate='${tmw}';app.switchTab('lessons')" class="px-3 py-1.5 rounded-xl glass font-bold">မနက်ဖြန်</button>
+                <button type="button" onclick="app.selectCalendarDate('${tk}')" class="px-3 py-1.5 rounded-xl glass font-bold">${isEn ? 'Today' : 'ယနေ့'}</button>
+                <button type="button" onclick="app.selectCalendarDate('${tmw}')" class="px-3 py-1.5 rounded-xl glass font-bold">${isEn ? 'Tomorrow' : 'မနက်ဖြန်'}</button>
               ` : ''}
             </div>
+
+            ${sv === 'bydate' ? this.renderLessonCalendarPanel() : ''}
 
             <!-- Subject Filter Bar (populated by renderLessonsList) -->
             <div id="lesson-filter-bar" class="flex flex-wrap items-center gap-2"></div>
 
-            <!-- Period Filter Chips -->
-            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <!-- Period Filter Bar -->
+            <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="app.lessonPeriodFilter='all';app.switchTab('lessons')"
-                class="px-3 py-1.5 rounded-xl font-bold transition ${periodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">အချိန်ပိုင်း အားလုံး</button>
+                class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${periodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">${isEn ? 'All Periods' : 'အချိန်ပိုင်း အားလုံး'}</button>
               ${PERIODS.map(p => `
                 <button type="button" onclick="app.lessonPeriodFilter='${p.id}';app.switchTab('lessons')"
-                  class="px-3 py-1.5 rounded-xl font-bold transition ${periodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${p.label}</button>
+                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${periodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${isEn ? (p.id === 'morning' ? '🌅 Morning' : p.id === 'afternoon' ? '☀️ Afternoon' : '🌙 Night') : p.label}</button>
               `).join('')}
             </div>
 
-            <!-- Search Input -->
+            <!-- Search Bar -->
             <div class="flex gap-2">
-              <input id="lesson-search" type="text" placeholder="သင်ခန်းစာ၊ အခန်း၊ နံပါတ် သို့မဟုတ် မှတ်စု ရှာဖွေရန်..."
+              <input id="lesson-search" type="text" placeholder="${isEn ? 'Search lessons, chapters, numbers or notes...' : 'သင်ခန်းစာ၊ အခန်း၊ နံပါတ် သို့မဟုတ် မှတ်စု ရှာဖွေရန်...'}"
                 value="${escapeHtml(this.lessonSearch || '')}"
                 oninput="app.lessonSearch=this.value;app.renderLessonsList()"
                 class="flex-1 px-4 py-2.5 rounded-2xl glass text-xs outline-none focus:border-emerald-500">
             </div>
 
+            <!-- Lessons List Container -->
             <div id="lessons-list" class="space-y-3"></div>
           </div>
         `;
+      },
+
+      renderLessonCalendarPanel() {
+        const year = this.calYear;
+        const month = this.calMonth;
+        const firstDay = new Date(Date.UTC(year, month, 1)).getUTCDay();
+        const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString('en-US', { year: 'numeric', month: 'long', timeZone: 'UTC' });
+        const selected = this.selectedPlanDate || todayKey();
+        const tk = todayKey();
+        const scheduledCounts = {};
+        this.state.lessonsLog.forEach(l => {
+          if (l.date) scheduledCounts[l.date] = (scheduledCounts[l.date] || 0) + 1;
+        });
+
+        const cells = [];
+        for (let i = 0; i < firstDay; i++) cells.push('<div class="h-11"></div>');
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const cnt = scheduledCounts[dateStr] || 0;
+          const isSelected = dateStr === selected;
+          const isToday = dateStr === tk;
+          const colorCls = cnt > 0
+            ? 'bg-emerald-500/25 border-emerald-500/60 text-emerald-700 dark:text-emerald-200'
+            : 'bg-rose-500/18 border-rose-500/45 text-rose-700 dark:text-rose-300';
+          cells.push(`
+            <button type="button" onclick="app.selectCalendarDate('${dateStr}')"
+              class="h-11 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition ${colorCls} ${isSelected ? 'ring-2 ring-white scale-105' : 'hover:opacity-90'} ${isToday ? 'underline' : ''}">
+              <span>${d}</span>
+              ${cnt > 0 ? `<span class="text-[9px] leading-none opacity-85">${cnt} ခု</span>` : ''}
+            </button>
+          `);
+        }
+
+        return `
+          <div class="glass rounded-3xl p-4 sm:p-5 space-y-3 border border-emerald-500/20">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="app.changeCalendarMonth(-1)" class="px-3 py-1.5 rounded-xl glass text-xs font-bold">◀</button>
+                <span class="font-bold text-sm min-w-[140px] text-center">${escapeHtml(monthLabel)}</span>
+                <button type="button" onclick="app.changeCalendarMonth(1)" class="px-3 py-1.5 rounded-xl glass text-xs font-bold">▶</button>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-bold">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> သတ်မှတ်ပြီး</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> မသတ်မှတ်ရသေး</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold opacity-65">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5">${cells.join('')}</div>
+          </div>
+        `;
+      },
+
+      changeCalendarMonth(delta) {
+        let m = this.calMonth + delta;
+        let y = this.calYear;
+        if (m < 0) { m = 11; y--; }
+        else if (m > 11) { m = 0; y++; }
+        this.calMonth = m;
+        this.calYear = y;
+        this.switchTab('lessons');
+      },
+
+      selectCalendarDate(dateStr) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '')) return;
+        this.selectedPlanDate = dateStr;
+        const [y, m] = dateStr.split('-').map(Number);
+        this.calYear = y;
+        this.calMonth = m - 1;
+        this.switchTab('lessons');
+      },
+
+      async hydrateLessonThumbnails() {
+        const imgs = document.querySelectorAll('img[data-thumb-file]');
+        for (const img of imgs) {
+          const fid = img.getAttribute('data-thumb-file');
+          if (!fid) continue;
+          const rec = await FileStore.get(fid);
+          if (rec && rec.dataUrl) {
+            img.src = rec.dataUrl;
+            img.classList.remove('opacity-0');
+          }
+        }
       },
 
       renderLessonsList() {
         const filterBar = document.getElementById('lesson-filter-bar');
         const listBox = document.getElementById('lessons-list');
         if (!listBox) return;
+        const isEn = this.state.language === 'en';
 
         const sv = this.lessonScheduleView || 'all';
         const periodFilter = this.lessonPeriodFilter || 'all';
@@ -2068,7 +2466,7 @@
           filterBar.innerHTML = `
             <button type="button" onclick="app.lessonFilter='All';app.renderLessonsList()"
               class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${this.lessonFilter === 'All' ? 'bg-emerald-600 text-white shadow' : 'glass'}">
-              အားလုံး (${baseLogs.length})
+              ${isEn ? 'All' : 'အားလုံး'} (${baseLogs.length})
             </button>
             ${LESSON_SUBJECTS.map(sub => {
               const cnt = baseLogs.filter(l => l.subject === sub).length;
@@ -2096,10 +2494,10 @@
         if (!filtered.length) {
           listBox.innerHTML = `
             <div class="glass rounded-3xl p-10 text-center space-y-3">
-              <p class="text-sm opacity-70">${baseLogs.length ? 'ရှာဖွေမှုနှင့် ကိုက်ညီသော သင်ခန်းစာ မရှိပါ' : 'သင်ခန်းစာ မှတ်တမ်း မရှိသေးပါ'}</p>
+              <p class="text-sm opacity-70">${baseLogs.length ? (isEn ? 'No lessons match your search' : 'ရှာဖွေမှုနှင့် ကိုက်ညီသော သင်ခန်းစာ မရှိပါ') : (isEn ? 'No lessons recorded yet' : 'သင်ခန်းစာ မှတ်တမ်း မရှိသေးပါ')}</p>
               <div class="flex flex-wrap justify-center gap-2 text-xs">
-                <button type="button" onclick="app.openAddLesson('${this.lessonFilter !== 'All' ? escapeHtml(this.lessonFilter) : ''}','${sv === 'tomorrow' ? tmw : (sv === 'bydate' ? escapeHtml(targetDate) : tk)}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ် ထည့်ရန်</button>
-                <button type="button" onclick="app.openBulkUploadModal('text')" class="px-4 py-2 rounded-xl glass font-bold">📤 အများအပြား Upload</button>
+                <button type="button" onclick="app.openAddLesson('${this.lessonFilter !== 'All' ? escapeHtml(this.lessonFilter) : ''}','${sv === 'tomorrow' ? tmw : (sv === 'bydate' ? escapeHtml(targetDate) : tk)}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">${isEn ? '+ Add New Lesson' : '+ သင်ခန်းစာအသစ် ထည့်ရန်'}</button>
+                <button type="button" onclick="app.openBulkUploadModal('text')" class="px-4 py-2 rounded-xl glass font-bold">${isEn ? '📤 Bulk Upload' : '📤 အများအပြား Upload'}</button>
               </div>
             </div>`;
           return;
@@ -2175,11 +2573,12 @@
                     ${files.length ? `
                       <div class="space-y-1.5">
                         ${files.map(f => {
-                          const canPreview = (f.type && f.type.startsWith('image/')) || f.textPreview || /\.(txt|md)$/i.test(f.name || '');
+                          const isImg = !!(f.type && f.type.startsWith('image/'));
+                          const canPreview = isImg || f.textPreview || /\.(txt|md)$/i.test(f.name || '');
                           return `
                             <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/5 dark:bg-black/25 border border-emerald-500/10 text-[11px]">
-                              <div class="min-w-0 flex items-center gap-2">
-                                <span>${f.type && f.type.startsWith('image/') ? '🖼️' : '📄'}</span>
+                              <div class="min-w-0 flex items-center gap-2.5">
+                                ${isImg ? `<img data-thumb-file="${escapeHtml(f.id)}" alt="${escapeHtml(f.name)}" onclick="app.previewFile('${escapeHtml(l.id)}','${escapeHtml(f.id)}')" class="w-10 h-10 rounded-lg object-cover bg-black/20 cursor-pointer shrink-0 opacity-0 transition-opacity duration-200">` : '<span>📄</span>'}
                                 <span class="font-bold truncate max-w-[180px] sm:max-w-[260px]">${escapeHtml(f.name)}</span>
                                 <span class="opacity-55 shrink-0">${escapeHtml(fmtBytes(f.size))}</span>
                               </div>
@@ -2209,6 +2608,7 @@
               ` : ''}
             </div>`;
         }).join('');
+        this.hydrateLessonThumbnails();
       },
 
       toggleLessonExpand(id) {
@@ -2244,6 +2644,7 @@
       },
 
       viewAchievements() {
+        const isEn = this.state.language === 'en';
         const totalMins = this.totalMins();
         const lessonCount = this.state.lessonsLog.length;
         const unlockedCount = ACHIEVEMENTS.filter(a =>
@@ -2257,10 +2658,10 @@
             <div class="glass rounded-3xl p-6 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 class="text-2xl font-bold">🏅 အောင်မြင်မှု တံဆိပ်များ (${ACHIEVEMENTS.length})</h2>
-                  <p class="text-xs opacity-70">ရရှိပြီးသော တံဆိပ်: <b class="text-emerald-500">${unlockedCount}</b> / ${ACHIEVEMENTS.length} (${pct}%)</p>
+                  <h2 class="text-2xl font-bold">🏅 ${isEn ? `Achievements (${ACHIEVEMENTS.length})` : `အောင်မြင်မှု တံဆိပ်များ (${ACHIEVEMENTS.length})`}</h2>
+                  <p class="text-xs opacity-70">${isEn ? 'Unlocked' : 'ရရှိပြီးသော တံဆိပ်'}: <b class="text-emerald-500">${unlockedCount}</b> / ${ACHIEVEMENTS.length} (${pct}%)</p>
                 </div>
-                <input id="ach-search" type="text" placeholder="တံဆိပ် ရှာဖွေရန်..." value="${escapeHtml(this.achSearch || '')}"
+                <input id="ach-search" type="text" placeholder="${isEn ? 'Search badges...' : 'တံဆိပ် ရှာဖွေရန်...'}" value="${escapeHtml(this.achSearch || '')}"
                   oninput="app.achSearch=this.value;app.achPage=1;app.renderAchievementsGrid()"
                   class="px-4 py-2 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 text-xs outline-none focus:border-emerald-500">
               </div>
@@ -2268,7 +2669,7 @@
                 <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 rounded-full transition-all" style="width:${pct}%"></div>
               </div>
               <div class="flex flex-wrap gap-2 pt-1">
-                ${[['all', 'အားလုံး'], ['unlocked', 'ရရှိပြီး'], ['locked', 'မရသေး']].map(([k, l]) => `
+                ${[['all', isEn ? 'All' : 'အားလုံး'], ['unlocked', isEn ? 'Unlocked' : 'ရရှိပြီး'], ['locked', isEn ? 'Locked' : 'မရသေး']].map(([k, l]) => `
                   <button type="button" onclick="app.achFilter='${k}';app.achPage=1;app.switchTab('achievements')"
                     class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${this.achFilter === k ? 'bg-emerald-600 text-white' : 'glass'}">${l}</button>`).join('')}
               </div>
@@ -2281,15 +2682,27 @@
       renderAchievementsGrid() {
         const box = document.getElementById('ach-results');
         if (!box) return;
+        const isEn = this.state.language === 'en';
         const totalMins = this.totalMins();
         const lessonCount = this.state.lessonsLog.length;
         const q = (this.achSearch || '').trim().toLowerCase();
 
-        const filtered = ACHIEVEMENTS.map(a => ({
-          ...a,
-          unlocked: (a.type === 'mins' && totalMins >= a.target) ||
-                    (a.type === 'lessons' && lessonCount >= a.target)
-        })).filter(a => {
+        const filtered = ACHIEVEMENTS.map((a, idx) => {
+          const num = idx + 1;
+          const title = isEn
+            ? (a.type === 'mins' ? `Study Champion #${num}` : `Lesson Logger #${num}`)
+            : a.title;
+          const desc = isEn
+            ? (a.type === 'mins' ? `Study ${a.target} total minutes` : `Log ${a.target} total lessons`)
+            : a.desc;
+          return {
+            ...a,
+            title,
+            desc,
+            unlocked: (a.type === 'mins' && totalMins >= a.target) ||
+                      (a.type === 'lessons' && lessonCount >= a.target)
+          };
+        }).filter(a => {
           if (this.achFilter === 'unlocked' && !a.unlocked) return false;
           if (this.achFilter === 'locked' && a.unlocked) return false;
           if (q && !a.title.toLowerCase().includes(q) && !a.desc.toLowerCase().includes(q)) return false;
@@ -2311,17 +2724,18 @@
                   <p class="text-[10px] opacity-75 mt-0.5">${escapeHtml(a.desc)}</p>
                 </div>
               </div>
-            `).join('') || '<p class="text-xs opacity-60 col-span-full text-center py-8">ရှာဖွေမှုနှင့် ကိုက်ညီသော တံဆိပ်မရှိပါ</p>'}
+            `).join('') || `<p class="text-xs opacity-60 col-span-full text-center py-8">${isEn ? 'No badges match your search' : 'ရှာဖွေမှုနှင့် ကိုက်ညီသော တံဆိပ်မရှိပါ'}</p>`}
           </div>
           <div class="flex items-center justify-center gap-3 pt-2 text-xs">
             <button type="button" onclick="if(app.achPage>1){app.achPage--;app.renderAchievementsGrid()}" class="px-3.5 py-1.5 rounded-lg glass">◀</button>
-            <span>စာမျက်နှာ ${this.achPage} / ${totalPages}</span>
+            <span>${isEn ? `Page ${this.achPage} / ${totalPages}` : `စာမျက်နှာ ${this.achPage} / ${totalPages}`}</span>
             <button type="button" onclick="if(app.achPage<${totalPages}){app.achPage++;app.renderAchievementsGrid()}" class="px-3.5 py-1.5 rounded-lg glass">▶</button>
           </div>
         `;
       },
 
       viewAnalytics() {
+        const isEn = this.state.language === 'en';
         const days = [];
         const today = new Date();
         let maxM = Math.max(60, this.state.dailyGoalMinutes);
@@ -2330,7 +2744,7 @@
           const key = todayKey(d);
           const m = Number(this.state.dailyHistory[key]) || 0;
           if (m > maxM) maxM = m;
-          days.push({ lbl: d.toLocaleDateString('my-MM', { timeZone: 'Asia/Yangon', weekday: 'short' }), m });
+          days.push({ lbl: d.toLocaleDateString(isEn ? 'en-US' : 'my-MM', { timeZone: 'Asia/Yangon', weekday: 'short' }), m });
         }
         const goalPct = Math.min(100, Math.round((this.state.dailyGoalMinutes / maxM) * 100));
         const logs = this.state.lessonsLog;
@@ -2349,7 +2763,7 @@
         return `
           <div class="space-y-6">
             <div class="glass rounded-3xl p-6">
-              <h2 class="text-xl font-bold mb-4">📊 ၇ ရက်အတွင်း စာကျက်ချိန်</h2>
+              <h2 class="text-xl font-bold mb-4">📊 ${this.t('analyticsTitle')}</h2>
               <div class="relative flex items-end justify-between gap-2 h-44 border-b border-emerald-500/20 pb-1">
                 <div class="absolute inset-x-0 border-t border-dashed border-amber-400/55 pointer-events-none" style="bottom:${goalPct}%">
                   <span class="text-[9px] text-amber-400 bg-forest-950/80 px-1.5 rounded">Goal ${this.state.dailyGoalMinutes}m</span>
@@ -2365,7 +2779,7 @@
 
             <!-- Clickable Subject Cards -->
             <div class="glass rounded-3xl p-6">
-              <h3 class="text-lg font-bold mb-4">📚 ဘာသာရပ်အလိုက် သင်ခန်းစာ နှင့် စာကျက်ချိန်</h3>
+              <h3 class="text-lg font-bold mb-4">📚 ${isEn ? 'Lessons & Study Time by Subject' : 'ဘာသာရပ်အလိုက် သင်ခန်းစာ နှင့် စာကျက်ချိန်'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 ${LESSON_SUBJECTS.map(sub => {
                   const subLogs = logs.filter(l => l.subject === sub);
@@ -2382,8 +2796,8 @@
                         <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full text-white" style="background:${LESSON_COLORS[sub]}">${sub}</span>
                         <span class="text-[11px] font-bold text-emerald-500 tabular-nums">⏱ ${subMins}m</span>
                       </div>
-                      <p class="text-xl font-bold">${subLogs.length} <span class="text-[11px] opacity-60">ခု</span></p>
-                      <p class="text-[10px] opacity-70">ပိုင်နိုင်ပြီး: ${mastered} (${mp}%) • စာကျက်ချိန်: ${subMins} မိနစ်</p>
+                      <p class="text-xl font-bold">${subLogs.length} <span class="text-[11px] opacity-60">${isEn ? 'items' : 'ခု'}</span></p>
+                      <p class="text-[10px] opacity-70">${isEn ? `Mastered: ${mastered} (${mp}%) • Studied: ${subMins} min` : `ပိုင်နိုင်ပြီး: ${mastered} (${mp}%) • စာကျက်ချိန်: ${subMins} မိနစ်`}</p>
                       <div class="h-1.5 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden">
                         <div class="h-full rounded-full transition-all" style="width:${mp}%;background:${LESSON_COLORS[sub]}"></div>
                       </div>
@@ -2394,7 +2808,7 @@
 
             <!-- Period Breakdown -->
             <div class="glass rounded-3xl p-6">
-              <h3 class="text-lg font-bold mb-3">🕒 အချိန်ပိုင်းအလိုက် စာကျက်ချိန်</h3>
+              <h3 class="text-lg font-bold mb-3">🕒 ${isEn ? 'Study Time by Period' : 'အချိန်ပိုင်းအလိုက် စာကျက်ချိန်'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 ${PERIODS.map(p => {
                   const pMins = this.state.sessions.filter(s => s.period === p.id).reduce((sum, s) => sum + (Number(s.mins) || 0), 0);
@@ -2402,8 +2816,8 @@
                   return `
                     <div class="p-4 rounded-2xl bg-black/5 dark:bg-black/25 border border-emerald-500/15 flex items-center justify-between">
                       <div>
-                        <p class="font-bold">${p.label}</p>
-                        <p class="text-[11px] opacity-65 mt-0.5">သင်ခန်းစာ ${pLessons} ခု</p>
+                        <p class="font-bold">${isEn ? (p.id === 'morning' ? '🌅 Morning' : p.id === 'afternoon' ? '☀️ Afternoon' : '🌙 Night') : p.label}</p>
+                        <p class="text-[11px] opacity-65 mt-0.5">${isEn ? `${pLessons} lessons` : `သင်ခန်းစာ ${pLessons} ခု`}</p>
                       </div>
                       <span class="text-base font-bold text-emerald-500 tabular-nums">${pMins}m</span>
                     </div>`;
@@ -2415,21 +2829,21 @@
             <div id="analytics-completed-archive" class="glass rounded-3xl p-6 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="text-lg font-bold">✅ ကျက်ပြီးစာများ မှတ်တမ်း (${completedLogs.length})</h3>
-                  <p class="text-xs opacity-70">ဘာသာရပ်ကတ်ကို နှိပ်၍ သို့မဟုတ် ရှာဖွေ၍ စစ်ထုတ်ကြည့်နိုင်ပါသည်</p>
+                  <h3 class="text-lg font-bold">✅ ${this.t('completedArchive')} (${completedLogs.length})</h3>
+                  <p class="text-xs opacity-70">${isEn ? 'Tap a subject card or search to filter completed lessons' : 'ဘာသာရပ်ကတ်ကို နှိပ်၍ သို့မဟုတ် ရှာဖွေ၍ စစ်ထုတ်ကြည့်နိုင်ပါသည်'}</p>
                 </div>
-                <button type="button" onclick="app.exportCompletedCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow">⬇ CSV ထုတ်ယူမည်</button>
+                <button type="button" onclick="app.exportCompletedCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow">${this.t('exportCsv')}</button>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 text-xs">
                 <button type="button" onclick="app.analyticsSubFilter='All';app.switchTab('analytics')"
-                  class="px-3 py-1.5 rounded-xl font-bold ${this.analyticsSubFilter === 'All' ? 'bg-emerald-600 text-white shadow' : 'glass'}">အားလုံး</button>
+                  class="px-3 py-1.5 rounded-xl font-bold ${this.analyticsSubFilter === 'All' ? 'bg-emerald-600 text-white shadow' : 'glass'}">${this.t('all')}</button>
                 ${LESSON_SUBJECTS.map(sub => `
                   <button type="button" onclick="app.analyticsSubFilter='${sub}';app.switchTab('analytics')"
                     class="px-3 py-1.5 rounded-xl font-bold ${this.analyticsSubFilter === sub ? 'text-white shadow' : 'glass'}"
                     style="${this.analyticsSubFilter === sub ? `background:${LESSON_COLORS[sub]}` : ''}">${sub}</button>
                 `).join('')}
               </div>
-              <input type="text" placeholder="ကျက်ပြီးစာ ရှာဖွေရန်..." value="${escapeHtml(this.analyticsSearch || '')}"
+              <input type="text" placeholder="${isEn ? 'Search completed lessons...' : 'ကျက်ပြီးစာ ရှာဖွေရန်...'}" value="${escapeHtml(this.analyticsSearch || '')}"
                 oninput="app.analyticsSearch=this.value;app.switchTab('analytics')"
                 class="w-full px-4 py-2 rounded-2xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 text-xs outline-none focus:border-emerald-500">
               ${filteredCompleted.length ? `
@@ -2443,21 +2857,21 @@
                           <div class="flex flex-wrap items-center gap-1.5">
                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${escapeHtml(getSubjectColor(l.subject))}">${escapeHtml(l.subject)}</span>
                             <span class="font-bold truncate">${escapeHtml(l.title)}</span>
-                            <span class="text-[10px] opacity-65">${pm.label}</span>
+                            <span class="text-[10px] opacity-65">${isEn ? (l.period === 'morning' ? '🌅 Morning' : l.period === 'afternoon' ? '☀️ Afternoon' : '🌙 Night') : pm.label}</span>
                           </div>
                           <p class="text-[10px] opacity-65">📅 ${escapeHtml(l.date)} • ⏱ ${formatHHMMSS(doneSec)}/${formatHHMMSS(totalSec)}</p>
                         </button>
                         <button type="button" onclick="app.toggleLessonMastered('${escapeHtml(l.id)}');app.switchTab('analytics')"
-                          class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold shrink-0">ပြန်လှန်မည်</button>
+                          class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold shrink-0">${this.t('review')}</button>
                       </div>`;
                   }).join('')}
                 </div>
-              ` : '<p class="text-xs opacity-60 text-center py-4">ကျက်ပြီးစာ မှတ်တမ်း မရှိသေးပါ</p>'}
+              ` : `<p class="text-xs opacity-60 text-center py-4">${isEn ? 'No completed lessons yet' : 'ကျက်ပြီးစာ မှတ်တမ်း မရှိသေးပါ'}</p>`}
             </div>
 
             <!-- Recent Study Sessions (No EXP) -->
             <div class="glass rounded-3xl p-6">
-              <h3 class="text-lg font-bold mb-3">⏱ မကြာသေးမီ စာကျက်ချိန် မှတ်တမ်း (၁၅ ခု)</h3>
+              <h3 class="text-lg font-bold mb-3">⏱ ${this.t('recentSessions')}</h3>
               ${sessions.length ? `
                 <div class="space-y-2 text-xs">
                   ${sessions.map(s => `
@@ -2472,55 +2886,125 @@
                       </div>
                     </div>`).join('')}
                 </div>
-              ` : '<p class="text-xs opacity-60 text-center py-4">အချိန်မှတ်တမ်း မရှိသေးပါ</p>'}
+              ` : `<p class="text-xs opacity-60 text-center py-4">${this.t('noSessions')}</p>`}
             </div>
           </div>
         `;
       },
 
       viewSettings() {
+        const isEn = this.state.language === 'en';
+        const goalSec = Math.max(60, Number(this.state.dailyGoalSeconds) || ((Number(this.state.dailyGoalMinutes) || 360) * 60));
+        const gH = Math.floor(goalSec / 3600);
+        const gM = Math.floor((goalSec % 3600) / 60);
+        const gS = goalSec % 60;
         return `
           <div class="max-w-2xl space-y-5">
-            <div class="glass rounded-3xl p-6 space-y-3 border border-emerald-500/25">
-              <h2 class="text-xl font-bold">👤 အကောင့်နာမည်</h2>
+            <!-- Account Name & Profile Photo -->
+            <div class="glass rounded-3xl p-6 space-y-4 border border-emerald-500/25">
+              <h2 class="text-xl font-bold">👤 ${isEn ? 'Profile & Account Name' : 'ပရိုဖိုင် နှင့် အကောင့်နာမည်'}</h2>
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white overflow-hidden shrink-0 shadow">
+                  ${this.state.profileImage ? `<img src="${this.state.profileImage}" class="w-full h-full object-cover" alt="Profile">` : '<span class="text-2xl">👤</span>'}
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs">
+                  <label class="px-4 py-2 rounded-xl bg-sky-600 text-white font-bold cursor-pointer shadow hover:opacity-90 transition">
+                    📷 ${isEn ? 'Upload Profile Photo' : 'ပရိုဖိုင်ပုံ တင်မည်'}
+                    <input type="file" accept="image/*" class="hidden" onchange="app.uploadProfileImage(event)">
+                  </label>
+                  ${this.state.profileImage ? `<button type="button" onclick="app.clearProfileImage()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 text-rose-500 font-bold">✕ ${isEn ? 'Remove Photo' : 'ပုံဖယ်ရှားမည်'}</button>` : ''}
+                </div>
+              </div>
               <div class="flex flex-wrap gap-2 text-xs">
-                <input id="set-account-name" type="text" maxlength="40" value="${escapeHtml(this.state.accountName || 'ကျောင်းသား')}"
+                <input id="set-account-name" type="text" maxlength="40" value="${escapeHtml(this.state.accountName || (isEn ? 'Student' : 'ကျောင်းသား'))}"
                   class="flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold outline-none focus:border-emerald-500">
-                <button type="button" onclick="app.saveTargets()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold shadow">နာမည်သိမ်းမည်</button>
+                <button type="button" onclick="app.saveTargets()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold shadow">${isEn ? 'Save Name' : 'နာမည်သိမ်းမည်'}</button>
               </div>
             </div>
 
-            <div class="glass rounded-3xl p-6 space-y-3 border border-teal-500/30">
-              <div>
-                <h2 class="text-xl font-bold text-teal-700 dark:text-teal-300">🔑 Save Code (အကုန်လုံး သိမ်း / ပြန်ယူရန်)</h2>
-                <p class="text-xs opacity-75 mt-1">အကောင့်နာမည်၊ သင်ခန်းစာအားလုံး၊ ပုံ/ဖိုင်များနှင့် တိုးတက်မှု အားလုံးကို ကုဒ်တစ်ခုတည်းဖြင့် သိမ်းပြီး ပြန်ယူနိုင်ပါသည်။</p>
+            <!-- Language, Theme (Colours / Upload) & Background (Colours / Upload) -->
+            <div class="glass rounded-3xl p-6 space-y-4 border border-sky-500/25">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xl font-bold">🎨 ${isEn ? 'Appearance & Language' : 'နောက်ခံအရောင် နှင့် ဘာသာစကား'}</h2>
+                <button type="button" onclick="app.resetAppearance()" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold hover:bg-rose-500/15 transition">↺ ${isEn ? 'Reset' : 'မူလအတိုင်း'}</button>
               </div>
-              <p class="text-xs opacity-75">နောက်ဆုံး Save Code ထုတ်ချိန်: <b>${escapeHtml(fmtMmtDateTime(this.state.lastSaveCodeAt))}</b></p>
-              <div class="flex flex-wrap gap-2.5 pt-1 text-xs">
-                <button type="button" onclick="app.openSaveCodeModal('save')" class="px-4 py-2.5 rounded-xl bg-teal-600 text-white font-bold shadow">📤 ကုဒ်ထုတ်မည် (Save)</button>
-                <button type="button" onclick="app.openSaveCodeModal('load')" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold shadow">📥 ကုဒ်ထည့်မည် (Load)</button>
+              <div class="space-y-2 text-xs">
+                <p class="font-bold opacity-75">${isEn ? 'Language' : 'ဘာသာစကား (Language)'}</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="app.setLanguage('my')" class="px-4 py-2 rounded-xl font-bold transition ${!isEn ? 'bg-emerald-600 text-white shadow' : 'glass'}">🇲🇲 မြန်မာ (Myanmar)</button>
+                  <button type="button" onclick="app.setLanguage('en')" class="px-4 py-2 rounded-xl font-bold transition ${isEn ? 'bg-emerald-600 text-white shadow' : 'glass'}">🇬🇧 English</button>
+                </div>
+              </div>
+              <div class="space-y-2 text-xs pt-2 border-t border-emerald-500/15">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <label class="flex items-center gap-2 font-bold cursor-pointer">
+                    <input type="checkbox" ${this.state.syncColors ? 'checked' : ''} onchange="app.toggleSyncColors(this.checked)" class="accent-emerald-500">
+                    <span>${isEn ? 'Use same colour for Theme & Background' : 'Theme နှင့် Background အရောင် အတူတူ ထားမည်'}</span>
+                  </label>
+                  <button type="button" onclick="app.applySameColors()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold shadow hover:opacity-90 transition">
+                    🎨 ${isEn ? 'Same Colours' : 'အရောင်တူ ထားမည်'}
+                  </button>
+                </div>
+                <p class="font-bold opacity-75">${isEn ? 'Theme — Colours & Upload' : 'Theme (ဘေးဘောင်) — အရောင် နှင့် ပုံ'}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl glass border border-emerald-500/20 cursor-pointer font-bold">
+                    <input type="color" value="${escapeHtml(this.state.sidebarBgColor || '#0a241b')}" onchange="app.setSidebarBgColor(this.value)" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0">
+                    <span>${isEn ? 'Colours' : 'အရောင်ရွေး'}</span>
+                  </label>
+                  <label class="px-4 py-2 rounded-xl bg-teal-600 text-white font-bold cursor-pointer shadow hover:opacity-90 transition">
+                    🖼️ ${isEn ? 'Upload' : 'ပုံတင်မည်'}
+                    <input type="file" accept="image/*" class="hidden" onchange="app.uploadSidebarBgImage(event)">
+                  </label>
+                  ${(this.state.sidebarBgImage || this.state.sidebarBgColor) ? `
+                    <button type="button" onclick="app.clearSidebarBgImage()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 text-rose-500 font-bold hover:bg-rose-500/30 transition">✕ ${isEn ? 'Remove' : 'ဖယ်ရှား'}</button>
+                  ` : ''}
+                </div>
+              </div>
+              <div class="space-y-2 text-xs pt-2 border-t border-emerald-500/15">
+                <p class="font-bold opacity-75">${isEn ? 'Background — Colours & Upload' : 'Background (နောက်ခံ) — အရောင် နှင့် ပုံ'}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl glass border border-emerald-500/20 cursor-pointer font-bold">
+                    <input type="color" value="${escapeHtml(this.state.customBgColor || '#04120e')}" onchange="app.setCustomBgColor(this.value)" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0">
+                    <span>${isEn ? 'Colours' : 'အရောင်ရွေး'}</span>
+                  </label>
+                  <label class="px-4 py-2 rounded-xl bg-sky-600 text-white font-bold cursor-pointer shadow hover:opacity-90 transition">
+                    🖼️ ${isEn ? 'Upload' : 'ပုံတင်မည်'}
+                    <input type="file" accept="image/*" class="hidden" onchange="app.uploadBgImage(event)">
+                  </label>
+                  ${this.state.customBgImage ? `
+                    <button type="button" onclick="app.clearBgImage()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 text-rose-500 font-bold hover:bg-rose-500/30 transition">✕ ${isEn ? 'Remove' : 'ဖယ်ရှား'}</button>
+                  ` : ''}
+                </div>
               </div>
             </div>
 
+            <!-- Daily Study Goal (HH:MM:SS) & Pomodoro (Target Days removed from Settings) -->
             <div class="glass rounded-3xl p-6 space-y-4">
-              <h2 class="text-xl font-bold">⚙️ ရည်မှန်းချက် နှင့် Pomodoro ဆက်တင်</h2>
+              <h2 class="text-xl font-bold">⚙️ ${isEn ? 'Daily Goal & Pomodoro' : 'တစ်ရက် စာကျက်ချိန် နှင့် Pomodoro ဆက်တင်'}</h2>
+              <div class="space-y-2 text-xs">
+                <span class="opacity-75 font-bold block">${isEn ? 'Daily Study Goal (Hours : Minutes : Seconds)' : 'တစ်ရက် စာကျက်ချိန် (နာရီ : မိနစ် : စက္ကန့်)'}</span>
+                <div class="grid grid-cols-3 gap-2">
+                  <label class="block"><span class="text-[10px] opacity-65">${isEn ? 'Hours (H)' : 'နာရီ (H)'}</span><input id="set-goal-h" type="number" min="0" max="23" value="${gH}" class="mt-0.5 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold text-center tabular-nums"></label>
+                  <label class="block"><span class="text-[10px] opacity-65">${isEn ? 'Minutes (M)' : 'မိနစ် (M)'}</span><input id="set-goal-m" type="number" min="0" max="59" value="${gM}" class="mt-0.5 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold text-center tabular-nums"></label>
+                  <label class="block"><span class="text-[10px] opacity-65">${isEn ? 'Seconds (S)' : 'စက္ကန့် (S)'}</span><input id="set-goal-s" type="number" min="0" max="59" value="${gS}" class="mt-0.5 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold text-center tabular-nums"></label>
+                </div>
+              </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <label class="block"><span class="opacity-75 font-bold">သတ်မှတ်ရက်</span><input id="set-days" type="number" min="1" value="${this.state.targetDays}" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold"></label>
-                <label class="block"><span class="opacity-75 font-bold">တစ်ရက် စာကျက်ချိန် (မိနစ်)</span><input id="set-goal" type="number" min="15" value="${this.state.dailyGoalMinutes}" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold"></label>
-                <label class="block"><span class="opacity-75 font-bold">စာကျက်အပိုင်း (မိနစ်)</span><input id="set-bstudy" type="number" min="5" value="${this.state.breakStudyMins}" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold"></label>
-                <label class="block"><span class="opacity-75 font-bold">နားချိန် (မိနစ်)</span><input id="set-brest" type="number" min="1" value="${this.state.breakRestMins}" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold"></label>
+                <label class="block"><span class="opacity-75 font-bold">${isEn ? 'Focus Duration (mins)' : 'စာကျက်အပိုင်း (မိနစ်)'}</span><input id="set-bstudy" type="number" min="5" value="${this.state.breakStudyMins}" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold"></label>
+                <label class="block"><span class="opacity-75 font-bold">${isEn ? 'Break Duration (mins)' : 'နားချိန် (မိနစ်)'}</span><input id="set-brest" type="number" min="1" value="${this.state.breakRestMins}" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold"></label>
               </div>
               <div class="flex flex-wrap gap-4 text-xs font-bold">
                 <label class="flex items-center gap-2"><input id="set-autobreak" type="checkbox" ${this.state.autoBreak ? 'checked' : ''} class="accent-emerald-500"> Auto Break</label>
-                <label class="flex items-center gap-2"><input id="set-ticksound" type="checkbox" ${this.state.tickEnabled ? 'checked' : ''} class="accent-amber-500"> ⏰ နာရီသံ (Ticking)</label>
+                <label class="flex items-center gap-2"><input id="set-ticksound" type="checkbox" ${this.state.tickEnabled ? 'checked' : ''} class="accent-amber-500"> ⏰ ${isEn ? 'Ticking Sound' : 'နာရီသံ (Ticking)'}</label>
               </div>
-              <button onclick="app.saveTargets()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow">သိမ်းဆည်းမည်</button>
+              <button onclick="app.saveTargets()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow">${isEn ? 'Save Settings' : 'သိမ်းဆည်းမည်'}</button>
             </div>
 
+            <!-- Storage Info & Offline Backup -->
             <div class="glass rounded-3xl p-6 space-y-3">
-              <h3 class="font-bold text-base">💾 Offline Backup / Restore</h3>
-              <p class="text-xs opacity-75">နောက်ဆုံး Backup: <b>${escapeHtml(fmtMmtDateTime(this.state.lastBackupAt))}</b></p>
-              <label class="flex items-center gap-2 text-xs font-bold"><input id="exp-embed-files" type="checkbox" checked class="accent-emerald-500"> Upload တင်ထားတဲ့ ဖိုင်/ပုံများပါ JSON ထဲ ထည့်သိမ်းမည်</label>
+              <h3 class="font-bold text-base">💾 ${isEn ? 'Offline Backup / Restore' : 'Offline Backup / Restore'}</h3>
+              <p class="text-xs opacity-75">${isEn ? 'Stored Data' : 'သိမ်းထားသော ဒေတာ'}: <b>${this.state.lessonsLog.length}</b> ${isEn ? 'lessons' : 'သင်ခန်းစာ'} • <b>${this.countAttachedFiles()}</b> ${isEn ? 'files/images' : 'ဖိုင်/ပုံ'} • ${isEn ? 'Last Backup' : 'နောက်ဆုံး Backup'}: <b>${escapeHtml(fmtMmtDateTime(this.state.lastBackupAt))}</b></p>
+              <label class="flex items-center gap-2 text-xs font-bold"><input id="exp-embed-files" type="checkbox" checked class="accent-emerald-500"> ${isEn ? 'Embed uploaded images/files in JSON' : 'Upload တင်ထားတဲ့ ဖိုင်/ပုံများပါ JSON ထဲ ထည့်သိမ်းမည်'}</label>
               <div class="flex flex-wrap gap-3 text-xs">
                 <button onclick="app.exportJSON()" class="px-4 py-2.5 rounded-xl bg-sky-600 text-white font-bold">⬇ Export JSON</button>
                 <label class="px-4 py-2.5 rounded-xl bg-emerald-500/20 font-bold cursor-pointer">⬆ Import JSON<input type="file" accept=".json" onchange="app.importJSON(event)" class="hidden"></label>
@@ -2837,9 +3321,12 @@
         }
         const st = document.getElementById('t-stat');
         if (st) {
+          const isEn = this.state?.language === 'en';
           st.textContent = this.timer.running
-            ? (this.timer.pomodoroEnabled && this.timer.breakPhase === 'rest' ? 'အနားယူနေပါသည် (နှိပ်၍ ရပ်)' : 'အာရုံစိုက်နေပါသည် (နှိပ်၍ ရပ်)')
-            : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်';
+            ? (this.timer.pomodoroEnabled && this.timer.breakPhase === 'rest'
+              ? (isEn ? 'Resting (tap to pause)' : 'အနားယူနေပါသည် (နှိပ်၍ ရပ်)')
+              : (isEn ? 'Focusing (tap to pause)' : 'အာရုံစိုက်နေပါသည် (နှိပ်၍ ရပ်)'))
+            : (isEn ? 'Tap to Start / Resume' : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်');
         }
       },
 
@@ -3086,10 +3573,17 @@
       saveTargets() {
         const nameEl = document.getElementById('set-account-name');
         if (nameEl && nameEl.value.trim()) this.state.accountName = nameEl.value.trim();
-        const daysEl = document.getElementById('set-days');
-        if (daysEl) this.state.targetDays = Math.max(1, parseInt(daysEl.value, 10) || 30);
-        const goalEl = document.getElementById('set-goal');
-        if (goalEl) this.state.dailyGoalMinutes = Math.max(15, parseInt(goalEl.value, 10) || 360);
+        const ghEl = document.getElementById('set-goal-h');
+        const gmEl = document.getElementById('set-goal-m');
+        const gsEl = document.getElementById('set-goal-s');
+        if (ghEl || gmEl || gsEl) {
+          const h = Math.max(0, parseInt(ghEl?.value, 10) || 0);
+          const m = Math.max(0, parseInt(gmEl?.value, 10) || 0);
+          const s = Math.max(0, parseInt(gsEl?.value, 10) || 0);
+          const totalSec = Math.max(60, h * 3600 + m * 60 + s);
+          this.state.dailyGoalSeconds = totalSec;
+          this.state.dailyGoalMinutes = Math.max(1, Math.round(totalSec / 60));
+        }
         const bsEl = document.getElementById('set-bstudy');
         if (bsEl) this.state.breakStudyMins = Math.max(5, parseInt(bsEl.value, 10) || 25);
         const brEl = document.getElementById('set-brest');
@@ -3098,7 +3592,7 @@
         if (abEl) this.state.autoBreak = !!abEl.checked;
         const tsEl = document.getElementById('set-ticksound');
         if (tsEl) this.state.tickEnabled = !!tsEl.checked;
-        this.save(); this.toast('သိမ်းဆည်းပြီးပါပြီ');
+        this.save(); this.toast(this.state.language === 'en' ? 'Settings saved!' : 'သိမ်းဆည်းပြီးပါပြီ');
       },
       async exportJSON(forceEmbed = null) {
         const embedEl = document.getElementById('exp-embed-files');
