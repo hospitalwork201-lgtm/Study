@@ -283,6 +283,15 @@
       Biology: '#06b6d4'
     };
 
+    const PERIODS = [
+      { id: 'morning', label: '🌅 မနက်', short: 'မနက်' },
+      { id: 'afternoon', label: '☀️ နေ့လည်', short: 'နေ့လည်' },
+      { id: 'night', label: '🌙 ည', short: 'ည' }
+    ];
+    function getPeriodMeta(id) {
+      return PERIODS.find(p => p.id === id) || PERIODS[0];
+    }
+
     function todayKey(date = new Date()) {
       return new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Yangon',
@@ -781,12 +790,15 @@
         completedDates: {},
         targetDays: 30,
         dailyGoalMinutes: 360,
+        rolloverSeconds: 0,
+        rolloverNotice: [],
         breakStudyMins: 25,
         breakRestMins: 5,
         autoBreak: true,
         tickEnabled: false,
         lessonsLog: [],
         dailyHistory: {},
+        dailySecondsHistory: {},
         sessions: [],
         lastActiveDate: todayKey(),
         lastBackupAt: null,
@@ -800,37 +812,45 @@
       const defaults = makeDefaultState();
       const src = raw && typeof raw === 'object' ? raw : {};
 
-      const lessonsLog = Array.isArray(src.lessonsLog) ? src.lessonsLog.map(l => ({
-        id: l.id || 'ls_' + Math.random().toString(36).slice(2, 8),
-        subject: LESSON_SUBJECTS.includes(l.subject) ? l.subject : 'Myanmar',
-        title: String(l.title || '').trim() || 'ခေါင်းစဉ်မရှိ',
-        chapter: l.chapter != null ? String(l.chapter).trim() : '',
-        number: l.number != null ? String(l.number).trim() : '',
-        note: String(l.note || ''),
-        date: /^\d{4}-\d{2}-\d{2}$/.test(l.date || '') ? l.date : todayKey(),
-        mastered: !!l.mastered,
-        mins: Math.max(1, Number(l.mins) || 30),
-        doneSeconds: Math.max(0, Number(l.doneSeconds) || 0),
-        files: Array.isArray(l.files) ? l.files.map(f => ({
-          id: f.id,
-          lessonId: f.lessonId || l.id,
-          name: f.name || 'file',
-          type: f.type || 'application/octet-stream',
-          size: Number(f.size) || 0,
-          createdAt: Number(f.createdAt) || Date.now(),
-          ...(f.textPreview ? { textPreview: f.textPreview } : {}),
-          ...(f.dataUrl ? { dataUrl: f.dataUrl } : {})
-        })) : []
-      })) : [];
+      const lessonsLog = Array.isArray(src.lessonsLog) ? src.lessonsLog.map(l => {
+        const legacyMins = Math.max(1, Number(l.mins) || 30);
+        const targetSeconds = Math.max(1, Number(l.targetSeconds) || (legacyMins * 60));
+        return {
+          id: l.id || 'ls_' + Math.random().toString(36).slice(2, 8),
+          subject: LESSON_SUBJECTS.includes(l.subject) ? l.subject : 'Myanmar',
+          period: ['morning', 'afternoon', 'night'].includes(l.period) ? l.period : 'morning',
+          title: String(l.title || '').trim() || 'ခေါင်းစဉ်မရှိ',
+          chapter: l.chapter != null ? String(l.chapter).trim() : '',
+          number: l.number != null ? String(l.number).trim() : '',
+          note: String(l.note || ''),
+          date: /^\d{4}-\d{2}-\d{2}$/.test(l.date || '') ? l.date : todayKey(),
+          mastered: !!l.mastered,
+          targetSeconds,
+          mins: Math.max(1, Math.round(targetSeconds / 60)),
+          doneSeconds: Math.max(0, Number(l.doneSeconds) || 0),
+          files: Array.isArray(l.files) ? l.files.map(f => ({
+            id: f.id,
+            lessonId: f.lessonId || l.id,
+            name: f.name || 'file',
+            type: f.type || 'application/octet-stream',
+            size: Number(f.size) || 0,
+            createdAt: Number(f.createdAt) || Date.now(),
+            ...(f.textPreview ? { textPreview: f.textPreview } : {}),
+            ...(f.dataUrl ? { dataUrl: f.dataUrl } : {})
+          })) : []
+        };
+      }) : [];
 
       const sessions = Array.isArray(src.sessions) ? src.sessions.slice(0, 200).map(s => ({
         id: s.id || 'ses_' + Math.random().toString(36).slice(2, 8),
         date: /^\d{4}-\d{2}-\d{2}$/.test(s.date || '') ? s.date : todayKey(),
         time: String(s.time || ''),
         mode: s.mode === 'today' ? 'today' : 'lesson',
+        period: ['morning', 'afternoon', 'night'].includes(s.period) ? s.period : 'morning',
         subjectName: String(s.subjectName || 'Daily Goal'),
         lessonTitle: String(s.lessonTitle || ''),
-        mins: Math.max(1, Number(s.mins) || 1)
+        mins: Math.max(1, Number(s.mins) || 1),
+        secs: Math.max(0, Number(s.secs) || ((Number(s.mins) || 1) * 60))
       })) : [];
 
       return {
@@ -841,12 +861,15 @@
         completedDates: src.completedDates && typeof src.completedDates === 'object' ? { ...src.completedDates } : {},
         targetDays: Math.max(1, Number(src.targetDays) || 30),
         dailyGoalMinutes: Math.max(15, Number(src.dailyGoalMinutes) || 360),
+        rolloverSeconds: Math.max(0, Number(src.rolloverSeconds) || 0),
+        rolloverNotice: Array.isArray(src.rolloverNotice) ? src.rolloverNotice.filter(Boolean) : [],
         breakStudyMins: Math.max(5, Number(src.breakStudyMins) || 25),
         breakRestMins: Math.max(1, Number(src.breakRestMins) || 5),
         autoBreak: src.autoBreak !== false,
         tickEnabled: !!(src.tickEnabled ?? src.tickSound),
         lessonsLog,
         dailyHistory: src.dailyHistory && typeof src.dailyHistory === 'object' ? { ...src.dailyHistory } : {},
+        dailySecondsHistory: src.dailySecondsHistory && typeof src.dailySecondsHistory === 'object' ? { ...src.dailySecondsHistory } : {},
         sessions,
         lastActiveDate: typeof src.lastActiveDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(src.lastActiveDate) ? src.lastActiveDate : defaults.lastActiveDate,
         lastBackupAt: src.lastBackupAt ? Number(src.lastBackupAt) : null,
@@ -890,6 +913,7 @@
       _sessionUnloggedSeconds: 0,
       timer: {
         mode: 'today', // 'today' | 'lesson'
+        activeDate: todayKey(),
         activeSubjectName: 'Myanmar',
         activeLessonId: '', // '' => study by subject directly
         pomodoroEnabled: false,
@@ -909,6 +933,8 @@
         { id: 'analytics', label: 'မှတ်တမ်း', icon: '📊' },
         { id: 'settings', label: 'ဆက်တင်', icon: '⚙️' }
       ],
+      dashPeriodFilter: 'all',
+      lessonPeriodFilter: 'all',
 
       init() {
         FileStore.init();
@@ -956,16 +982,39 @@
         this.syncHeader();
       },
 
-      todayMins() { return Number(this.state.dailyHistory[todayKey()]) || 0; },
+      todaySeconds() {
+        const tk = todayKey();
+        const exact = Number(this.state.dailySecondsHistory?.[tk]) || 0;
+        const fromMins = (Number(this.state.dailyHistory[tk]) || 0) * 60;
+        return Math.max(exact, fromMins);
+      },
+      todayMins() { return Math.floor(this.todaySeconds() / 60); },
+      effectiveGoalSeconds() {
+        return Math.max(60, (Number(this.state.dailyGoalMinutes) || 360) * 60) + (Number(this.state.rolloverSeconds) || 0);
+      },
+      totalMins() { return Object.values(this.state.dailyHistory).reduce((a, b) => a + (Number(b) || 0), 0); },
+
+      updateLiveTargetTimeUI() {
+        const tmSec = this.todaySeconds();
+        const gmSec = this.effectiveGoalSeconds();
+        const pct = Math.min(100, Math.round((tmSec / Math.max(1, gmSec)) * 100));
+        const heroDisp = document.getElementById('hero-target-disp');
+        if (heroDisp) heroDisp.textContent = `${formatHHMMSS(tmSec)} / ${formatHHMMSS(gmSec)}`;
+        const heroBar = document.getElementById('hero-target-bar');
+        if (heroBar) heroBar.style.width = `${pct}%`;
+        const heroPct = document.getElementById('hero-target-pct');
+        if (heroPct) heroPct.textContent = `ယနေ့ တိုးတက်မှု: ${pct}%`;
+        const heroRem = document.getElementById('hero-target-rem');
+        if (heroRem) heroRem.textContent = `ကျန်ရှိချိန်: ${formatHHMMSS(Math.max(0, gmSec - tmSec))}`;
+      },
       totalMins() { return Object.values(this.state.dailyHistory).reduce((a, b) => a + (Number(b) || 0), 0); },
 
       lessonProgress(l) {
-        if (!l) return { pct: 0, doneSec: 0, totalSec: 1800, doneMins: 0, mins: 30 };
-        const mins = Math.max(1, Number(l.mins) || 30);
-        const totalSec = mins * 60;
+        if (!l) return { pct: 0, doneSec: 0, totalSec: 1800, doneMins: 0, mins: 30, remSec: 1800 };
+        const totalSec = Math.max(1, Number(l.targetSeconds) || ((Number(l.mins) || 30) * 60));
         const doneSec = l.mastered ? totalSec : Math.min(totalSec, Math.max(0, Number(l.doneSeconds) || 0));
         const pct = l.mastered ? 100 : Math.min(100, Math.round((doneSec / totalSec) * 100));
-        return { pct, doneSec, totalSec, doneMins: Math.floor(doneSec / 60), mins };
+        return { pct, doneSec, totalSec, doneMins: Math.floor(doneSec / 60), mins: Math.max(1, Math.round(totalSec / 60)), remSec: Math.max(0, totalSec - doneSec) };
       },
 
       isLessonTimerRunning(lessonId) {
@@ -975,11 +1024,12 @@
       addQuickMinutes(lessonId, minsToAdd = 5) {
         const l = this.state.lessonsLog.find(x => x.id === lessonId);
         if (!l) return;
-        l.mins = Math.max(1, (Number(l.mins) || 30) + minsToAdd);
+        l.targetSeconds = Math.max(60, (Number(l.targetSeconds) || ((Number(l.mins) || 30) * 60)) + minsToAdd * 60);
+        l.mins = Math.max(1, Math.round(l.targetSeconds / 60));
         l.mastered = false;
         if (this.timer.activeLessonId === lessonId && !this.timer.running) {
-          this.timer.totalSeconds = l.mins * 60;
-          this.timer.secondsLeft = Math.max(60, this.timer.totalSeconds - (Number(l.doneSeconds) || 0));
+          this.timer.totalSeconds = l.targetSeconds;
+          this.timer.secondsLeft = Math.max(1, this.timer.totalSeconds - (Number(l.doneSeconds) || 0));
         }
         this.save();
         if (this.tab === 'lessons') this.renderLessonsList();
@@ -989,64 +1039,14 @@
 
       updateLiveLessonBars(l) {
         if (!l) return;
-        const { pct, doneMins, mins } = this.lessonProgress(l);
+        const { pct, doneSec, totalSec } = this.lessonProgress(l);
         const running = this.isLessonTimerRunning(l.id);
         document.querySelectorAll(`[data-les-bar="${CSS.escape(l.id)}"]`).forEach(el => { el.style.width = pct + '%'; });
         document.querySelectorAll(`[data-les-pct="${CSS.escape(l.id)}"]`).forEach(el => { el.textContent = `${pct}%`; });
         document.querySelectorAll(`[data-les-btn="${CSS.escape(l.id)}"]`).forEach(el => {
-          el.textContent = `${running ? '။' : '▶'} ${doneMins}/${mins}m`;
+          el.textContent = `${running ? '။' : '▶'} ${formatHHMMSS(doneSec)}/${formatHHMMSS(totalSec)}`;
           el.classList.toggle('animate-pulse', running);
         });
-      },
-
-      syncLiveBanner() {
-        const banner = document.getElementById('live-studying-banner');
-        const label = document.getElementById('banner-label');
-        const cd = document.getElementById('banner-countdown');
-        if (!banner || !label || !cd) return;
-        if (!this.timer.running) {
-          banner.classList.add('hidden');
-          return;
-        }
-        banner.classList.remove('hidden');
-        if (this.timer.mode === 'lesson') {
-          if (this.timer.activeLessonId) {
-            const l = this.state.lessonsLog.find(x => x.id === this.timer.activeLessonId);
-            label.textContent = l ? `${l.subject} • ${l.title}` : (this.timer.activeSubjectName || 'သင်ခန်းစာ');
-          } else {
-            label.textContent = `${this.timer.activeSubjectName || 'Myanmar'} (ဘာသာရပ်အတိုင်း)`;
-          }
-        } else {
-          label.textContent = this.timer.pomodoroEnabled && this.timer.breakPhase === 'rest' ? '☕ နားချိန်' : '📅 ယနေ့ ရည်မှန်းချက်';
-        }
-        cd.textContent = formatHHMMSS(this.timer.secondsLeft);
-      },
-
-      /* ===== ACCOUNT NAME EDITING ===== */
-      openEditAccountNameModal() {
-        this.modal(`
-          <div class="space-y-4">
-            <h3 class="text-lg font-bold">👋 အကောင့်နာမည် ပြောင်းရန်</h3>
-            <form onsubmit="app.saveAccountNameForm(event)" class="space-y-3 text-xs">
-              <label class="block">
-                <span class="opacity-75 font-bold">သင့်နာမည်</span>
-                <input name="accountName" required maxlength="40" value="${escapeHtml(this.state.accountName || 'ကျောင်းသား')}"
-                  class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/25 font-bold outline-none focus:border-emerald-500">
-              </label>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold shadow">သိမ်းဆည်းမည်</button>
-            </form>
-          </div>
-        `);
-      },
-      saveAccountNameForm(e) {
-        e.preventDefault();
-        const name = String(new FormData(e.target).get('accountName') || '').trim();
-        if (!name) return;
-        this.state.accountName = name;
-        this.save();
-        this.closeModal();
-        if (this.tab === 'settings') this.switchTab('settings');
-        this.toast(`နာမည်ကို “${name}” သို့ ပြောင်းပြီးပါပြီ`);
       },
 
       /* ===== AUTOMATIC DAILY ROLLOVER (Asia/Yangon) ===== */
@@ -1054,30 +1054,104 @@
         const today = todayKey();
         const prev = this.state.lastActiveDate;
         if (prev && prev < today) {
+          const prevDoneSec = (Number(this.state.dailyHistory[prev]) || 0) * 60;
+          const prevGoalSec = Math.max(60, (Number(this.state.dailyGoalMinutes) || 360) * 60);
+          const remSec = Math.max(0, prevGoalSec - prevDoneSec);
+          if (remSec > 0) {
+            this.state.rolloverSeconds = (Number(this.state.rolloverSeconds) || 0) + remSec;
+          }
+
+          const unfinished = this.state.lessonsLog.filter(l => !l.mastered && l.date < today);
+          if (unfinished.length > 0) {
+            const existingIds = new Set(this.state.rolloverNotice || []);
+            unfinished.forEach(l => existingIds.add(l.id));
+            this.state.rolloverNotice = Array.from(existingIds);
+          }
+
           const yest = yesterdayKey();
           if (!this.state.completedDates[prev] && this.state.streak > 0 && !this.state.completedDates[yest]) {
             this.state.streak = 0;
           }
           this.state.lastActiveDate = today;
           this.save();
-          if (!silent) this.toast('နေ့သစ်စတင်ပါပြီ! ကြိုးစားမှုဆက်လက်ထိန်းထားပါ');
+          if (!silent && (unfinished.length > 0 || remSec > 0)) {
+            this.toast(`နေ့သစ်စတင်ပါပြီ! မနေ့က ကျန်ခဲ့သော စာ ${unfinished.length} ခု နှင့် ${formatHHMMSS(remSec)} ကို သတိပေးထားပါသည်`, 'warn');
+          }
           if (this.tab === 'dashboard') this.switchTab('dashboard');
         } else if (!prev) {
           this.state.lastActiveDate = today;
         }
       },
 
+      moveRolloverToToday() {
+        const today = todayKey();
+        let moved = 0;
+        const ids = new Set(this.state.rolloverNotice || []);
+        this.state.lessonsLog.forEach(l => {
+          if (ids.has(l.id) && !l.mastered && l.date < today) {
+            l.date = today;
+            moved++;
+          }
+        });
+        this.state.rolloverNotice = [];
+        this.save();
+        this.switchTab(this.tab);
+        this.toast(`ကျန်ရှိနေသော သင်ခန်းစာ ${moved} ခုကို ယနေ့သို့ ရွှေ့ပြီးပါပြီ`);
+      },
+
+      dismissRolloverNotice() {
+        this.state.rolloverNotice = [];
+        this.state.rolloverSeconds = 0;
+        this.save();
+        this.switchTab(this.tab);
+        this.toast('သတိပေးချက်ကို ပိတ်ပြီးပါပြီ');
+      },
+
+      /* ===== WEEKLY BACKUP REMINDER & ACCOUNT NAME ===== */
       shouldShowBackupReminder() {
         const now = Date.now();
         if (this.state.backupSnoozeUntil && this.state.backupSnoozeUntil > now) return false;
-        if (this.state.lastBackupAt === null) return hasMeaningfulData(this.state);
+        if (this.state.lastBackupAt === null) {
+          return hasMeaningfulData(this.state);
+        }
         return (now - this.state.lastBackupAt) >= 7 * 86400000;
       },
+
       snoozeBackupReminder() {
         this.state.backupSnoozeUntil = Date.now() + 3 * 86400000;
         this.save();
         if (this.tab === 'dashboard') this.switchTab('dashboard');
         this.toast('Backup သတိပေးချက်ကို ၃ ရက် ရွှေ့ဆိုင်းထားပါသည်');
+      },
+
+      openEditAccountNameModal() {
+        this.modal(`
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold">👤 အကောင့်နာမည် ပြောင်းရန်</h3>
+            <form onsubmit="app.saveAccountNameForm(event)" class="space-y-3 text-xs">
+              <input name="accountName" required maxlength="40" value="${escapeHtml(this.state.accountName || 'ကျောင်းသား')}"
+                placeholder="သင့်နာမည် ထည့်ပါ"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/25 font-bold outline-none focus:border-emerald-500">
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl glass font-bold">ပယ်ဖျက်မည်</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">သိမ်းမည်</button>
+              </div>
+            </form>
+          </div>
+        `);
+      },
+
+      saveAccountNameForm(e) {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const name = String(fd.get('accountName') || '').trim();
+        if (name) {
+          this.state.accountName = name;
+          this.save();
+          if (this.tab === 'settings') this.switchTab('settings');
+          this.toast('အကောင့်နာမည် ပြောင်းပြီးပါပြီ');
+        }
+        this.closeModal();
       },
 
       /* ===== THEME & SIDEBAR ===== */
@@ -1220,6 +1294,35 @@
         this.syncLiveBanner();
       },
 
+      syncLiveBanner() {
+        const banner = document.getElementById('live-studying-banner');
+        const labelEl = document.getElementById('banner-label');
+        const cdEl = document.getElementById('banner-countdown');
+        if (!banner || !labelEl || !cdEl) return;
+
+        if (!this.timer || !this.timer.running) {
+          banner.classList.add('hidden');
+          return;
+        }
+
+        const isRest = this.timer.pomodoroEnabled && this.timer.breakPhase === 'rest';
+        let label = isRest ? '☕ နားချိန်' : '📅 ယနေ့ ရည်မှန်းချက်';
+        if (!isRest && this.timer.mode === 'lesson') {
+          const activeLesson = this.timer.activeLessonId
+            ? this.state.lessonsLog.find(x => x.id === this.timer.activeLessonId)
+            : null;
+          if (activeLesson) {
+            label = `${activeLesson.subject} • ${activeLesson.title}`;
+          } else {
+            label = this.timer.activeSubjectName || 'Myanmar';
+          }
+        }
+
+        labelEl.textContent = label;
+        cdEl.textContent = formatHHMMSS(this.timer.secondsLeft);
+        banner.classList.remove('hidden');
+      },
+
       /* ===== NAVIGATION, TOASTS & IN-APP MODALS ===== */
       renderNav() {
         const dNav = document.getElementById('desktop-nav');
@@ -1345,10 +1448,12 @@
        - ===================================================================== */
       viewDashboard() {
         const tm = this.todayMins();
-        const gm = Math.max(1, this.state.dailyGoalMinutes);
-        const pct = Math.min(100, Math.round((tm / gm) * 100));
+        const tmSec = tm * 60;
+        const gmSec = this.effectiveGoalSeconds();
+        const gm = Math.round(gmSec / 60);
+        const pct = Math.min(100, Math.round((tmSec / Math.max(1, gmSec)) * 100));
         const daysLeft = Math.max(0, this.state.targetDays - this.state.completedDays);
-        const totalTargetHours = ((this.state.targetDays * gm) / 60).toFixed(0);
+        const totalTargetHours = ((this.state.targetDays * this.state.dailyGoalMinutes) / 60).toFixed(0);
         const doneHours = (this.totalMins() / 60).toFixed(1);
         const planPct = Math.min(100, Math.round((this.state.completedDays / Math.max(1, this.state.targetDays)) * 100));
 
@@ -1365,13 +1470,18 @@
         for (let i = 13; i >= 0; i--) {
           const dk = addDaysKey(tk, -i);
           const mins = Number(this.state.dailyHistory[dk]) || 0;
-          const completed = !!this.state.completedDates[dk] || mins >= gm;
+          const completed = !!this.state.completedDates[dk] || mins >= this.state.dailyGoalMinutes;
           const dayNum = parseInt(dk.split('-')[2], 10);
           streakDays.push({ dk, dayNum, mins, completed, isToday: dk === tk });
         }
 
+        const rolloverCount = (this.state.rolloverNotice || []).filter(id => this.state.lessonsLog.some(l => l.id === id && !l.mastered)).length;
+        const rolloverSec = Number(this.state.rolloverSeconds) || 0;
+        const showRollover = rolloverCount > 0 || rolloverSec > 0;
+
         const filteredLessons = this.state.lessonsLog.filter(l => {
           if (this.dashFilter !== 'All' && l.subject !== this.dashFilter) return false;
+          if (this.dashPeriodFilter !== 'all' && l.period !== this.dashPeriodFilter) return false;
           return true;
         }).slice(0, 8);
 
@@ -1379,6 +1489,26 @@
 
         return `
           <div class="space-y-6">
+            ${showRollover ? `
+              <div class="rounded-3xl p-4 bg-amber-500/18 border border-amber-500/45 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">⏰</span>
+                  <div>
+                    <p class="font-bold text-amber-700 dark:text-amber-300">ယခင်ရက်မှ ကျန်ရှိနေသော စာနှင့် အချိန် သတိပေးချက်</p>
+                    <p class="opacity-85 mt-0.5">
+                      ${rolloverCount > 0 ? `မပြီးသေးသော သင်ခန်းစာ <b>${rolloverCount} ခု</b>` : ''}
+                      ${rolloverCount > 0 && rolloverSec > 0 ? ' • ' : ''}
+                      ${rolloverSec > 0 ? `ထပ်ဆင့်ပေါင်းထည့်ချိန် <b>+${formatHHMMSS(rolloverSec)}</b>` : ''}
+                    </p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="app.moveRolloverToToday()" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white font-bold shadow">ယနေ့သို့ ရွှေ့မည်</button>
+                  <button type="button" onclick="app.dismissRolloverNotice()" class="px-3 py-2 rounded-xl glass font-bold">ပိတ်မည်</button>
+                </div>
+              </div>
+            ` : ''}
+
             ${showBackup ? `
               <div class="rounded-3xl p-4 bg-amber-500/15 border border-amber-500/35 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div class="flex items-center gap-2.5">
@@ -1401,19 +1531,19 @@
               <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">ယနေ့ ရည်မှန်းချက် • ${this.state.targetDays} ရက် စီမံကိန်း (${daysLeft === 0 ? 'ပန်းတိုင်ပြည့်!' : `ကျန် ${daysLeft} ရက်`})</span>
-                  <h2 class="text-2xl md:text-3xl font-bold mt-1">${(tm / 60).toFixed(1)} / ${(gm / 60).toFixed(1)} နာရီ <span class="text-sm font-medium opacity-70">(${tm} မိနစ်)</span></h2>
-                  <p class="text-xs opacity-75 mt-1">စုစုပေါင်း: ${doneHours} / ${totalTargetHours} နာရီ • ရက်စီမံကိန်း ပြီးစီးမှု (${planPct}%)</p>
+                  <h2 id="hero-target-disp" class="text-2xl md:text-3xl font-bold mt-1 tabular-nums">${formatHHMMSS(tmSec)} / ${formatHHMMSS(gmSec)}</h2>
+                  <p class="text-xs opacity-75 mt-1">စုစုပေါင်း: ${doneHours} / ${totalTargetHours} နာရီ • ရက်စီမံကိန်း (${planPct}%)${rolloverSec > 0 ? ` • မနေ့ကကျန် +${formatHHMMSS(rolloverSec)}` : ''}</p>
                 </div>
                 <button type="button" onclick="app.switchTab('timer')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold shadow-lg transition active:scale-95">
                   ⏳ စာစကျက်မယ်
                 </button>
               </div>
               <div class="h-3.5 bg-black/15 dark:bg-black/40 rounded-full overflow-hidden p-0.5">
-                <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all" style="width:${pct}%"></div>
+                <div id="hero-target-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all" style="width:${pct}%"></div>
               </div>
               <div class="flex justify-between text-[11px] opacity-75">
-                <span>ယနေ့ တိုးတက်မှု: ${pct}%</span>
-                <span>ကျန်ရှိချိန်: ${Math.max(0, gm - tm)} မိနစ်</span>
+                <span id="hero-target-pct">ယနေ့ တိုးတက်မှု: ${pct}%</span>
+                <span id="hero-target-rem" class="tabular-nums">ကျန်ရှိချိန်: ${formatHHMMSS(Math.max(0, gmSec - tmSec))}</span>
               </div>
             </div>
 
@@ -1474,7 +1604,7 @@
               </div>
             </div>
 
-            <!-- Today's Schedule Snapshot with Quick Filter Chips -->
+            <!-- Today's Schedule Snapshot with Subject & Period Filter Chips -->
             <div class="glass rounded-3xl p-6 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1485,6 +1615,15 @@
                   <button type="button" onclick="app.openAddLesson()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ်</button>
                   <button type="button" onclick="app.switchTab('lessons')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">အားလုံးကြည့်မည် →</button>
                 </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="app.dashPeriodFilter='all';app.switchTab('dashboard')"
+                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">အားလုံး</button>
+                ${PERIODS.map(p => `
+                  <button type="button" onclick="app.dashPeriodFilter='${p.id}';app.switchTab('dashboard')"
+                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.dashPeriodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${p.label}</button>
+                `).join('')}
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5">
@@ -1507,8 +1646,9 @@
               ${filteredLessons.length ? `
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   ${filteredLessons.map(l => {
-                    const { pct: lp, doneMins, mins } = this.lessonProgress(l);
+                    const { pct: lp, doneSec, totalSec } = this.lessonProgress(l);
                     const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
+                    const pm = getPeriodMeta(l.period);
                     const running = this.isLessonTimerRunning(l.id);
                     const col = getSubjectColor(l.subject);
                     return `
@@ -1523,6 +1663,7 @@
                                 <span class="font-bold text-sm truncate ${l.mastered ? 'opacity-80' : ''}">${escapeHtml(l.title)}</span>
                               </div>
                               <div class="flex flex-wrap gap-1 mt-1 text-[10px]">
+                                <span class="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300 font-bold">${pm.label}</span>
                                 ${ch ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500">${escapeHtml(ch)}</span>` : ''}
                                 ${num ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-500">${escapeHtml(num)}</span>` : ''}
                                 <span class="px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 opacity-75">${escapeHtml(l.date)}</span>
@@ -1531,7 +1672,7 @@
                           </div>
                           <div class="flex items-center gap-1 shrink-0">
                             <button type="button" data-les-btn="${escapeHtml(l.id)}" onclick="app.startOrToggleLessonTimer('${escapeHtml(l.id)}')"
-                              class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold hover:bg-emerald-500/30 transition ${running ? 'animate-pulse' : ''}">${running ? '။' : '▶'} ${doneMins}/${mins}m</button>
+                              class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold tabular-nums hover:bg-emerald-500/30 transition ${running ? 'animate-pulse' : ''}">${running ? '။' : '▶'} ${formatHHMMSS(doneSec)}/${formatHHMMSS(totalSec)}</button>
                             <button type="button" onclick="app.addQuickMinutes('${escapeHtml(l.id)}',5)"
                               class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold hover:bg-sky-500/25 transition">+5m</button>
                           </div>
@@ -1548,7 +1689,7 @@
                 </div>
               ` : `
                 <div class="rounded-2xl p-8 bg-black/5 dark:bg-black/20 text-center space-y-3 text-xs">
-                  <p class="opacity-75">${this.state.lessonsLog.length ? 'ရွေးထားသော ဘာသာရပ်အတွက် သင်ခန်းစာ မရှိပါ' : 'သင်ခန်းစာ မှတ်တမ်း မထည့်ရသေးပါ'}</p>
+                  <p class="opacity-75">${this.state.lessonsLog.length ? 'ရွေးထားသော ဘာသာရပ်/အချိန်ပိုင်းအတွက် သင်ခန်းစာ မရှိပါ' : 'သင်ခန်းစာ မှတ်တမ်း မထည့်ရသေးပါ'}</p>
                   <button type="button" onclick="app.openAddLesson()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">+ သင်ခန်းစာအသစ် ထည့်ရန်</button>
                 </div>
               `}
@@ -1565,8 +1706,15 @@
         const isRest = this.timer.pomodoroEnabled && this.timer.breakPhase === 'rest';
         const circ = 2 * Math.PI * 92;
 
+        const activeDate = this.timer.activeDate || todayKey();
         const activeSub = this.timer.activeSubjectName || 'Myanmar';
-        const matchingLessons = this.state.lessonsLog.filter(l => l.subject === activeSub);
+        const activePeriod = this.timer.activePeriod || 'all';
+        const matchingLessons = this.state.lessonsLog.filter(l => {
+          if (l.subject !== activeSub) return false;
+          if (l.date !== activeDate) return false;
+          if (activePeriod !== 'all' && l.period !== activePeriod) return false;
+          return true;
+        });
         const activeLesson = this.timer.activeLessonId ? matchingLessons.find(l => l.id === this.timer.activeLessonId) || null : null;
         const progTarget = activeLesson ? this.lessonProgress(activeLesson) : null;
 
@@ -1591,34 +1739,49 @@
                 </button>
               </div>
 
-              <!-- Cascading Subject -> Chapter/Lesson Selector -->
+              <!-- Cascading Date -> Period -> Subject -> Chapter/Lesson Selector -->
               ${!isToday ? `
-                <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 text-xs">
-                  <select onchange="app.onTimerSubjectSelect(this.value)"
-                    class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-emerald-500/30 font-bold text-emerald-700 dark:text-emerald-300 outline-none">
-                    ${LESSON_SUBJECTS.map(sub => `<option value="${sub}" ${activeSub === sub ? 'selected' : ''}>${sub}</option>`).join('')}
-                  </select>
+                <div class="space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+                    <div class="flex items-center gap-1.5">
+                      <span class="opacity-70 font-bold">📅</span>
+                      <input type="date" value="${escapeHtml(activeDate)}" onchange="app.onTimerDateSelect(this.value)"
+                        class="px-3 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-amber-500/35 font-bold text-amber-700 dark:text-amber-300 outline-none">
+                      ${activeDate !== todayKey() ? `<button type="button" onclick="app.onTimerDateSelect('${todayKey()}')" class="px-2.5 py-2 rounded-xl glass text-[10px] font-bold">ယနေ့</button>` : ''}
+                    </div>
 
-                  ${matchingLessons.length > 0 ? `
-                    <select onchange="app.onTimerLessonSelect(this.value)"
-                      class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-sky-500/30 font-bold text-sky-700 dark:text-sky-300 outline-none max-w-[270px]">
-                      <option value="" ${!activeLesson ? 'selected' : ''}>📚 ဘာသာရပ်အတိုင်းပဲ (${escapeHtml(activeSub)})</option>
-                      ${matchingLessons.map(l => {
-                        const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
-                        const label = [l.title, ch, num].filter(Boolean).join(' • ');
-                        return `<option value="${escapeHtml(l.id)}" ${activeLesson && activeLesson.id === l.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-                      }).join('')}
+                    <select onchange="app.onTimerSubjectSelect(this.value)"
+                      class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-emerald-500/30 font-bold text-emerald-700 dark:text-emerald-300 outline-none">
+                      ${LESSON_SUBJECTS.map(sub => `<option value="${sub}" ${activeSub === sub ? 'selected' : ''}>${sub}</option>`).join('')}
                     </select>
-                  ` : `
-                    <div class="flex flex-wrap items-center justify-center gap-2">
+
+                    <select onchange="app.onTimerPeriodSelect(this.value)"
+                      class="px-3 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-teal-500/30 font-bold text-teal-700 dark:text-teal-300 outline-none">
+                      <option value="all" ${activePeriod === 'all' ? 'selected' : ''}>အချိန်ပိုင်း: အားလုံး</option>
+                      ${PERIODS.map(p => `<option value="${p.id}" ${activePeriod === p.id ? 'selected' : ''}>${p.label}</option>`).join('')}
+                    </select>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+                    ${matchingLessons.length > 0 ? `
+                      <select onchange="app.onTimerLessonSelect(this.value)"
+                        class="px-3.5 py-2 rounded-xl bg-black/15 dark:bg-forest-900 border border-sky-500/30 font-bold text-sky-700 dark:text-sky-300 outline-none max-w-[300px]">
+                        <option value="" ${!activeLesson ? 'selected' : ''}>📚 ဘာသာရပ်အတိုင်းပဲ (${escapeHtml(activeSub)})</option>
+                        ${matchingLessons.map(l => {
+                          const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
+                          const label = [l.title, ch, num].filter(Boolean).join(' • ');
+                          return `<option value="${escapeHtml(l.id)}" ${activeLesson && activeLesson.id === l.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                        }).join('')}
+                      </select>
+                    ` : `
                       <span class="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] opacity-80">
-                        သတ်မှတ်အခန်း မရှိပါ (${escapeHtml(activeSub)} အတိုင်းသွားမည်)
+                        ${escapeHtml(activeDate)} တွင် အခန်းမရှိပါ (${escapeHtml(activeSub)} အတိုင်းသွားမည်)
                       </span>
-                      <button type="button" onclick="app.openAddLesson('${escapeHtml(activeSub)}')" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold text-[11px] hover:bg-sky-500/30 transition">
+                      <button type="button" onclick="app.openAddLesson('${escapeHtml(activeSub)}','${escapeHtml(activeDate)}')" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold text-[11px] hover:bg-sky-500/30 transition">
                         + အခန်းထည့်မည်
                       </button>
-                    </div>
-                  `}
+                    `}
+                  </div>
                 </div>
 
                 ${!activeLesson && !this.timer.pomodoroEnabled ? `
@@ -1628,6 +1791,9 @@
                       const active = Math.round(this.timer.totalSeconds / 60) === m;
                       return `<button type="button" onclick="app.setTimerPresetMinutes(${m})" class="px-3 py-1 rounded-lg font-bold transition ${active ? 'bg-emerald-600 text-white shadow' : 'glass hover:bg-emerald-500/15'}">${m}m</button>`;
                     }).join('')}
+                    <input type="number" min="1" max="360" placeholder="မိနစ်"
+                      onchange="if(this.value>0) app.setTimerPresetMinutes(parseInt(this.value,10))"
+                      class="w-16 px-2 py-1 rounded-lg bg-black/15 dark:bg-forest-900 border border-emerald-500/25 font-bold text-center outline-none">
                   </div>
                 ` : ''}
               ` : ''}
@@ -1755,6 +1921,15 @@
 
             <div id="lesson-filter-bar" class="flex flex-wrap items-center gap-2"></div>
 
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="app.lessonPeriodFilter='all';app.switchTab('lessons')"
+                class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.lessonPeriodFilter === 'all' ? 'bg-teal-600 text-white shadow' : 'glass'}">အားလုံး</button>
+              ${PERIODS.map(p => `
+                <button type="button" onclick="app.lessonPeriodFilter='${p.id}';app.switchTab('lessons')"
+                  class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${this.lessonPeriodFilter === p.id ? 'bg-teal-600 text-white shadow' : 'glass'}">${p.label}</button>
+              `).join('')}
+            </div>
+
             <div class="flex gap-2">
               <input id="lesson-search" type="text" placeholder="သင်ခန်းစာ၊ အခန်း၊ နံပါတ် သို့မဟုတ် မှတ်စု ရှာဖွေရန်..."
                 value="${escapeHtml(this.lessonSearch)}"
@@ -1857,6 +2032,7 @@
         const q = this.lessonSearch.trim().toLowerCase();
         const filtered = baseLogs.filter(l => {
           if (this.lessonFilter !== 'All' && l.subject !== this.lessonFilter) return false;
+          if (this.lessonPeriodFilter !== 'all' && l.period !== this.lessonPeriodFilter) return false;
           if (q) {
             const hay = `${l.subject} ${l.title} ${l.chapter || ''} ${l.number || ''} ${l.note || ''} ${l.date || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
@@ -1919,7 +2095,8 @@
                 <div class="expand-panel divide-y divide-emerald-500/15 border-t border-emerald-500/15">
                   ${items.map(l => {
                     const ch = fmtChapter(l.chapter), num = fmtNumber(l.number);
-                    const { pct, doneMins, mins } = this.lessonProgress(l);
+                    const pm = getPeriodMeta(l.period);
+                    const { pct, doneSec, totalSec } = this.lessonProgress(l);
                     const running = this.isLessonTimerRunning(l.id);
                     const files = Array.isArray(l.files) ? l.files : [];
                     const imgFiles = files.filter(f => f.type && f.type.startsWith('image/'));
@@ -1931,13 +2108,14 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                           <div class="flex flex-wrap items-center gap-1.5">
                             ${!isSingle ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${escapeHtml(getSubjectColor(l.subject))}">${escapeHtml(l.subject)}</span>` : ''}
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-teal-500/15 text-teal-600 dark:text-teal-300">${pm.label}</span>
                             ${ch ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">${escapeHtml(ch)}</span>` : ''}
                             ${num ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">${escapeHtml(num)}</span>` : ''}
                             ${l.date ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/10 opacity-75">📅 ${escapeHtml(l.date)}</span>` : ''}
                           </div>
                           <div class="flex items-center gap-1.5">
                             <button type="button" data-les-btn="${escapeHtml(l.id)}" onclick="app.startOrToggleLessonTimer('${escapeHtml(l.id)}')"
-                              class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/30 transition ${running ? 'animate-pulse' : ''}">${running ? '။' : '▶'} ${doneMins}/${mins}m</button>
+                              class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold tabular-nums hover:bg-emerald-500/30 transition ${running ? 'animate-pulse' : ''}">${running ? '။' : '▶'} ${formatHHMMSS(doneSec)}/${formatHHMMSS(totalSec)}</button>
                             <button type="button" onclick="app.addQuickMinutes('${escapeHtml(l.id)}',5)"
                               class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[11px] font-bold hover:bg-sky-500/25 transition">+5m</button>
                             <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${l.mastered ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'}">
@@ -2175,6 +2353,26 @@
             </div>
 
             <div class="glass rounded-3xl p-6">
+              <h3 class="text-lg font-bold mb-4">🌅 မနက် / ☀️ နေ့လည် / 🌙 ည အလိုက် စာကျက်ချိန်</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${PERIODS.map(p => {
+                  const pLogs = logs.filter(l => l.period === p.id).length;
+                  const pMins = this.state.sessions
+                    .filter(s => s.period === p.id)
+                    .reduce((sum, s) => sum + (Number(s.mins) || 0), 0);
+                  return `
+                    <div class="p-4 rounded-2xl bg-black/5 dark:bg-black/25 border border-teal-500/20 space-y-1">
+                      <div class="flex items-center justify-between text-xs font-bold">
+                        <span>${p.label}</span>
+                        <span class="text-teal-500 tabular-nums">${pMins}m</span>
+                      </div>
+                      <p class="text-[11px] opacity-70">သင်ခန်းစာ ${pLogs} ခု</p>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="glass rounded-3xl p-6">
               <h3 class="text-lg font-bold mb-3">⏱ မကြာသေးမီ စာကျက်ချိန် မှတ်တမ်း (၁၅ ခု)</h3>
               ${sessions.length ? `
                 <div class="space-y-2 text-xs">
@@ -2252,18 +2450,36 @@
       /* =====================================================================
        - TIMER ACTIONS
        - ===================================================================== */
+      onTimerDateSelect(dateStr) {
+        this.pauseTimer();
+        this.timer.activeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') ? dateStr : todayKey();
+        this.timer.activeLessonId = '';
+        this.timer.elapsed = 0;
+        this._sessionUnloggedSeconds = 0;
+        if (!this.timer.pomodoroEnabled) {
+          this.timer.totalSeconds = 60 * 60;
+          this.timer.secondsLeft = this.timer.totalSeconds;
+        }
+        this.switchTab('timer');
+      },
       onTimerSubjectSelect(subName) {
         this.pauseTimer();
         this.timer.activeSubjectName = LESSON_SUBJECTS.includes(subName) ? subName : 'Myanmar';
         this.timer.activeLessonId = '';
         this.timer.elapsed = 0;
         this._sessionUnloggedSeconds = 0;
-        if (this.timer.pomodoroEnabled) {
-          this.timer.totalSeconds = (this.timer.breakPhase === 'focus' ? this.state.breakStudyMins : this.state.breakRestMins) * 60;
-        } else {
+        if (!this.timer.pomodoroEnabled) {
           this.timer.totalSeconds = 60 * 60;
+          this.timer.secondsLeft = this.timer.totalSeconds;
         }
-        this.timer.secondsLeft = this.timer.totalSeconds;
+        this.switchTab('timer');
+      },
+      onTimerPeriodSelect(period) {
+        this.pauseTimer();
+        this.timer.activePeriod = ['all', 'morning', 'afternoon', 'night'].includes(period) ? period : 'all';
+        this.timer.activeLessonId = '';
+        this.timer.elapsed = 0;
+        this._sessionUnloggedSeconds = 0;
         this.switchTab('timer');
       },
       onTimerLessonSelect(lessonId) {
@@ -2275,7 +2491,7 @@
           const l = this.state.lessonsLog.find(x => x.id === lessonId);
           if (l) {
             this.timer.activeSubjectName = l.subject;
-            const totalLesSec = Math.max(60, (Number(l.mins) || 30) * 60);
+            const totalLesSec = Math.max(1, Number(l.targetSeconds) || ((Number(l.mins) || 30) * 60));
             const doneLesSec = Math.min(totalLesSec, Math.max(0, Number(l.doneSeconds) || 0));
             const rem = Math.max(0, totalLesSec - doneLesSec);
             this.timer.totalSeconds = totalLesSec;
@@ -2315,13 +2531,13 @@
           this.timer.totalSeconds = (this.timer.breakPhase === 'focus' ? this.state.breakStudyMins : this.state.breakRestMins) * 60;
           this.timer.secondsLeft = this.timer.totalSeconds;
         } else if (mode === 'today') {
-          this.timer.totalSeconds = Math.max(60, (this.state.dailyGoalMinutes - this.todayMins()) * 60);
+          this.timer.totalSeconds = Math.max(60, this.effectiveGoalSeconds() - (this.todayMins() * 60));
           this.timer.secondsLeft = this.timer.totalSeconds;
         } else if (this.timer.activeLessonId) {
           const l = this.state.lessonsLog.find(x => x.id === this.timer.activeLessonId);
           if (l) {
             this.timer.activeSubjectName = l.subject;
-            const totalLesSec = Math.max(60, (Number(l.mins) || 30) * 60);
+            const totalLesSec = Math.max(1, Number(l.targetSeconds) || ((Number(l.mins) || 30) * 60));
             const doneLesSec = Math.min(totalLesSec, Math.max(0, Number(l.doneSeconds) || 0));
             const rem = Math.max(0, totalLesSec - doneLesSec);
             this.timer.totalSeconds = totalLesSec;
@@ -2372,12 +2588,26 @@
           if (this.state.tickEnabled) audio.tick();
 
           const isRest = this.timer.pomodoroEnabled && this.timer.breakPhase === 'rest';
-          if (!isRest && this.timer.mode === 'lesson' && this.timer.activeLessonId) {
-            const l = this.state.lessonsLog.find(x => x.id === this.timer.activeLessonId);
-            if (l) {
-              l.doneSeconds = (Number(l.doneSeconds) || 0) + 1;
-              if (l.doneSeconds >= (Number(l.mins) || 30) * 60) l.mastered = true;
-              this.updateLiveLessonBars(l);
+          if (!isRest) {
+            // Increment today's total Target Time regardless of subject/chapter/mode
+            const tk = todayKey();
+            if (!this.state.dailySecondsHistory) this.state.dailySecondsHistory = {};
+            const nextTotalSec = Math.max(
+              (Number(this.state.dailySecondsHistory[tk]) || 0),
+              (Number(this.state.dailyHistory[tk]) || 0) * 60
+            ) + 1;
+            this.state.dailySecondsHistory[tk] = nextTotalSec;
+            this.state.dailyHistory[tk] = Math.floor(nextTotalSec / 60);
+            this.updateLiveTargetTimeUI();
+
+            if (this.timer.mode === 'lesson' && this.timer.activeLessonId) {
+              const l = this.state.lessonsLog.find(x => x.id === this.timer.activeLessonId);
+              if (l) {
+                l.doneSeconds = (Number(l.doneSeconds) || 0) + 1;
+                const targetSec = Math.max(1, Number(l.targetSeconds) || ((Number(l.mins) || 30) * 60));
+                if (l.doneSeconds >= targetSec) l.mastered = true;
+                this.updateLiveLessonBars(l);
+              }
             }
           }
 
@@ -2404,13 +2634,13 @@
           this.timer.totalSeconds = (this.timer.breakPhase === 'focus' ? this.state.breakStudyMins : this.state.breakRestMins) * 60;
           this.timer.secondsLeft = this.timer.totalSeconds;
         } else if (this.timer.mode === 'today') {
-          this.timer.totalSeconds = Math.max(60, (this.state.dailyGoalMinutes - this.todayMins()) * 60);
+          this.timer.totalSeconds = Math.max(60, this.effectiveGoalSeconds() - (this.todayMins() * 60));
           this.timer.secondsLeft = this.timer.totalSeconds;
         } else if (this.timer.activeLessonId) {
           const l = this.state.lessonsLog.find(x => x.id === this.timer.activeLessonId);
           if (l) {
             l.doneSeconds = 0; l.mastered = false;
-            this.timer.totalSeconds = Math.max(60, (Number(l.mins) || 30) * 60);
+            this.timer.totalSeconds = Math.max(1, Number(l.targetSeconds) || ((Number(l.mins) || 30) * 60));
             this.timer.secondsLeft = this.timer.totalSeconds;
             this.save();
           }
@@ -2434,7 +2664,8 @@
         let completedLesson = null;
 
         if (!isRest) {
-          const mins = Math.max(1, Math.round(Math.max(this._sessionUnloggedSeconds, this.timer.elapsed) / 60));
+          const rawSecs = Math.max(this._sessionUnloggedSeconds, this.timer.elapsed);
+          const mins = Math.max(1, Math.round(rawSecs / 60));
           this._sessionUnloggedSeconds = 0;
           this.timer.elapsed = 0;
           const tk = todayKey();
@@ -2443,6 +2674,9 @@
 
           let subjectName = 'Daily Goal';
           let lessonTitle = '';
+          let sessionPeriod = 'morning';
+          const hr = Number(new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Yangon', hour: '2-digit', hour12: false }));
+          sessionPeriod = hr < 12 ? 'morning' : (hr < 18 ? 'afternoon' : 'night');
 
           if (this.timer.mode === 'lesson') {
             if (this.timer.activeLessonId) {
@@ -2452,11 +2686,11 @@
                 completedLesson = l;
                 subjectName = l.subject;
                 lessonTitle = l.title;
+                sessionPeriod = l.period || sessionPeriod;
               } else {
                 subjectName = this.timer.activeSubjectName || 'Myanmar';
               }
             } else {
-              // No specific lesson picked -> automatically track under activeSubjectName!
               subjectName = this.timer.activeSubjectName || 'Myanmar';
               lessonTitle = '';
             }
@@ -2468,9 +2702,11 @@
             date: tk,
             time: timeStr,
             mode: this.timer.mode,
+            period: sessionPeriod,
             subjectName,
             lessonTitle,
-            mins
+            mins,
+            secs: rawSecs
           });
 
           if (afterMins >= this.state.dailyGoalMinutes && !this.state.completedDates[tk]) {
@@ -2532,25 +2768,40 @@
       openLessonModal(existing, defaultSubject = '', defaultDate = '') {
         const isEdit = !!existing;
         const selectedSub = existing ? existing.subject : (defaultSubject || 'Myanmar');
+        const selectedPeriod = existing ? (existing.period || 'morning') : 'morning';
         const selectedDate = existing ? existing.date : (defaultDate || todayKey());
+        const tSec = existing ? (Number(existing.targetSeconds) || ((Number(existing.mins) || 30) * 60)) : 1800;
+        const defH = Math.floor(tSec / 3600);
+        const defM = Math.floor((tSec % 3600) / 60);
+        const defS = tSec % 60;
         this.modal(`
           <h3 class="text-lg font-bold mb-3">${isEdit ? '✏️ သင်ခန်းစာ ပြင်ဆင်ရန်' : '📖 သင်ခန်းစာအသစ် ထည့်ရန်'}</h3>
           <form onsubmit="app.saveLessonForm(event, '${isEdit ? escapeHtml(existing.id) : ''}')" class="space-y-3 text-xs">
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               <label class="block"><span class="opacity-75 font-bold">ဘာသာရပ်</span>
                 <select name="subject" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-forest-900 border border-emerald-500/20 font-bold">${LESSON_SUBJECTS.map(s => `<option value="${s}" ${selectedSub === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
               </label>
-              <label class="block"><span class="opacity-75 font-bold">ရက်စွဲ</span>
+              <label class="block"><span class="opacity-75 font-bold">အချိန်ပိုင်း</span>
+                <select name="period" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-forest-900 border border-emerald-500/20 font-bold">${PERIODS.map(p => `<option value="${p.id}" ${selectedPeriod === p.id ? 'selected' : ''}>${p.label}</option>`).join('')}</select>
+              </label>
+              <label class="block col-span-2 sm:col-span-1"><span class="opacity-75 font-bold">ရက်စွဲ</span>
                 <input name="date" type="date" value="${escapeHtml(selectedDate)}" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold">
               </label>
             </div>
             <label class="block"><span class="opacity-75 font-bold">သင်ခန်းစာ ခေါင်းစဉ် *</span>
               <input name="title" required value="${escapeHtml(existing ? existing.title : '')}" placeholder="ဥပမာ: အပြောသင်ခန်းစာ" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold">
             </label>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 gap-2.5">
               <input name="chapter" value="${escapeHtml(existing ? existing.chapter : '')}" placeholder="အခန်း" class="px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20">
               <input name="number" value="${escapeHtml(existing ? existing.number : '')}" placeholder="နံပါတ်" class="px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20">
-              <input name="mins" type="number" min="1" max="360" value="${existing ? (existing.mins || 30) : 30}" placeholder="မိနစ်" title="လေ့လာချိန် (မိနစ်)" class="px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold">
+            </div>
+            <div>
+              <span class="opacity-75 font-bold block mb-1">လေ့လာချိန် သတ်မှတ်ရန် (နာရီ : မိနစ် : စက္ကန့်)</span>
+              <div class="grid grid-cols-3 gap-2">
+                <label class="block"><span class="text-[10px] opacity-65">နာရီ (H)</span><input name="hours" type="number" min="0" max="23" value="${defH}" class="mt-0.5 w-full px-3 py-2 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold text-center tabular-nums"></label>
+                <label class="block"><span class="text-[10px] opacity-65">မိနစ် (M)</span><input name="minutes" type="number" min="0" max="59" value="${defM}" class="mt-0.5 w-full px-3 py-2 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold text-center tabular-nums"></label>
+                <label class="block"><span class="text-[10px] opacity-65">စက္ကန့် (S)</span><input name="seconds" type="number" min="0" max="59" value="${defS}" class="mt-0.5 w-full px-3 py-2 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20 font-bold text-center tabular-nums"></label>
+              </div>
             </div>
             <textarea name="note" rows="3" placeholder="အရေးကြီး မှတ်စု / အနှစ်ချုပ်..." class="w-full px-3 py-2.5 rounded-xl bg-black/10 dark:bg-black/30 border border-emerald-500/20">${escapeHtml(existing ? existing.note : '')}</textarea>
             <label class="block px-3 py-2.5 rounded-xl border border-dashed border-emerald-500/35 text-center cursor-pointer">📎 ဓာတ်ပုံ / PDF / TXT ဖိုင်များ တွဲတင်ရန်<input type="file" multiple accept="image/*,.pdf,.txt,.md,.doc,.docx" class="hidden" onchange="app.pendingModalFiles.push(...Array.from(this.files||[]));app.toast('ဖိုင် '+app.pendingModalFiles.length+' ခု ရွေးထားပါသည်')"></label>
@@ -2564,13 +2815,19 @@
         const fd = new FormData(e.target);
         const lessonId = existingId || 'ls_' + Date.now();
         const newFiles = this.pendingModalFiles.length ? await saveUploadedFiles(this.pendingModalFiles, lessonId) : [];
+        const h = Math.max(0, parseInt(fd.get('hours'), 10) || 0);
+        const m = Math.max(0, parseInt(fd.get('minutes'), 10) || 0);
+        const s = Math.max(0, parseInt(fd.get('seconds'), 10) || 0);
+        const targetSeconds = Math.max(1, h * 3600 + m * 60 + s);
         const payload = {
           subject: String(fd.get('subject') || 'Myanmar'),
+          period: ['morning', 'afternoon', 'night'].includes(String(fd.get('period'))) ? String(fd.get('period')) : 'morning',
           title: String(fd.get('title') || '').trim(),
           chapter: String(fd.get('chapter') || '').trim(),
           number: String(fd.get('number') || '').trim(),
           date: String(fd.get('date') || todayKey()),
-          mins: Math.max(1, parseInt(fd.get('mins'), 10) || 30),
+          targetSeconds,
+          mins: Math.max(1, Math.round(targetSeconds / 60)),
           note: String(fd.get('note') || ''),
           mastered: !!fd.get('mastered')
         };
