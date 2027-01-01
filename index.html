@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="my" class="dark">
 <head>
@@ -6,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Study Sanctuary Pro</title>
   <!-- Mobile & Desktop Installable App (PWA) Meta Tags -->
-  <meta name="theme-color" content="#04120e" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="./manifest.json" id="app-manifest-link" />
+  <meta id="meta-theme-color" name="theme-color" content="#0a241b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Study Sanctuary" />
   <link id="app-favicon" rel="icon" type="image/png" href="" />
-  <link id="app-apple-icon" rel="apple-touch-icon" href="" />
+  <link id="app-apple-icon" rel="apple-touch-icon" href="./icon-192.png" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -48,6 +49,13 @@
       background-color: var(--bg-color);
       color: var(--text-color);
       overflow-x: clip;
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
     /* Full-bleed wallpaper layer behind main content */
@@ -631,10 +639,10 @@
         const ctx = canvas.getContext('2d');
         const r = size * 0.22;
 
-        // Rounded emerald-to-teal gradient background
+        // Rounded forest-green background
         const grad = ctx.createLinearGradient(0, 0, size, size);
-        grad.addColorStop(0, '#10b981');
-        grad.addColorStop(1, '#0f766e');
+        grad.addColorStop(0, '#0a241b');
+        grad.addColorStop(1, '#04120e');
         ctx.beginPath();
         ctx.moveTo(r, 0);
         ctx.lineTo(size - r, 0);
@@ -649,19 +657,23 @@
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Soft top-left inner sheen
+        // Emerald border & soft inner glow
         ctx.save();
         ctx.clip();
-        const sheen = ctx.createRadialGradient(size * 0.25, size * 0.2, size * 0.05, size * 0.25, size * 0.2, size * 0.8);
-        sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
-        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        const sheen = ctx.createRadialGradient(size * 0.5, size * 0.35, size * 0.05, size * 0.5, size * 0.5, size * 0.65);
+        sheen.addColorStop(0, 'rgba(16, 185, 129, 0.38)');
+        sheen.addColorStop(1, 'rgba(16, 185, 129, 0)');
         ctx.fillStyle = sheen;
         ctx.fillRect(0, 0, size, size);
         ctx.restore();
 
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+        ctx.lineWidth = Math.max(2, size * 0.028);
+        ctx.stroke();
+
         // Open book emblem (left & right pages)
         const cx = size * 0.5;
-        const cy = size * 0.53;
+        const cy = size * 0.54;
         const pw = size * 0.28;
         const ph = size * 0.34;
 
@@ -683,7 +695,7 @@
         ctx.fill();
 
         // Subtle lines on pages
-        ctx.strokeStyle = 'rgba(15, 118, 110, 0.35)';
+        ctx.strokeStyle = 'rgba(15, 118, 110, 0.38)';
         ctx.lineWidth = Math.max(1.5, size * 0.022);
         ctx.lineCap = 'round';
         for (let i = 0; i < 3; i++) {
@@ -698,8 +710,8 @@
           ctx.stroke();
         }
 
-        // Golden focus spark dot above book spine
-        ctx.fillStyle = '#fde68a';
+        // Emerald focus spark dot above book spine
+        ctx.fillStyle = '#34d399';
         ctx.beginPath();
         ctx.arc(cx, size * 0.22, size * 0.068, 0, Math.PI * 2);
         ctx.fill();
@@ -710,80 +722,199 @@
       }
     }
 
-    // ---------- IndexedDB Wrapper (Offline files, images & uploaded audio) ----------
+    // ---------- IndexedDB Media Store (Uploaded Songs & Lesson Files) ----------
     const FileStore = {
-      _dbPromise: null,
+      dbPromise: null,
+
       open() {
-        if (this._dbPromise) return this._dbPromise;
-        this._dbPromise = new Promise((resolve, reject) => {
+        if (this.dbPromise) return this.dbPromise;
+        this.dbPromise = new Promise((resolve) => {
+          if (typeof indexedDB === 'undefined') return resolve(null);
           try {
             const req = indexedDB.open(IDB_NAME, 1);
-            req.onupgradeneeded = () => {
-              const db = req.result;
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
               if (!db.objectStoreNames.contains(IDB_STORE)) {
                 db.createObjectStore(IDB_STORE, { keyPath: 'id' });
               }
             };
             req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
+            req.onerror = () => resolve(null);
           } catch (e) {
-            reject(e);
+            resolve(null);
           }
         });
-        return this._dbPromise;
+        return this.dbPromise;
       },
+
       async put(record) {
-        try {
-          const db = await this.open();
-          return await new Promise((resolve, reject) => {
+        if (!record || !record.id) return false;
+        const db = await this.open();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
             const tx = db.transaction(IDB_STORE, 'readwrite');
             tx.objectStore(IDB_STORE).put(record);
             tx.oncomplete = () => resolve(true);
-            tx.onerror = () => reject(tx.error);
-          });
-        } catch (e) {
-          console.error('FileStore.put error:', e);
-          return false;
-        }
+            tx.onerror = () => resolve(false);
+          } catch (e) {
+            resolve(false);
+          }
+        });
       },
+
       async get(id) {
-        try {
-          const db = await this.open();
-          return await new Promise((resolve) => {
+        if (!id) return null;
+        const db = await this.open();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
             const tx = db.transaction(IDB_STORE, 'readonly');
             const req = tx.objectStore(IDB_STORE).get(id);
             req.onsuccess = () => resolve(req.result || null);
             req.onerror = () => resolve(null);
-          });
-        } catch (e) {
-          return null;
-        }
+          } catch (e) {
+            resolve(null);
+          }
+        });
       },
+
       async del(id) {
-        try {
-          const db = await this.open();
-          return await new Promise((resolve) => {
+        if (!id) return false;
+        const db = await this.open();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
             const tx = db.transaction(IDB_STORE, 'readwrite');
             tx.objectStore(IDB_STORE).delete(id);
             tx.oncomplete = () => resolve(true);
             tx.onerror = () => resolve(false);
-          });
-        } catch (e) {
-          return false;
-        }
+          } catch (e) {
+            resolve(false);
+          }
+        });
       },
+
       async clear() {
-        try {
-          const db = await this.open();
-          return await new Promise((resolve) => {
+        const db = await this.open();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
             const tx = db.transaction(IDB_STORE, 'readwrite');
             tx.objectStore(IDB_STORE).clear();
             tx.oncomplete = () => resolve(true);
             tx.onerror = () => resolve(false);
+          } catch (e) {
+            resolve(false);
+          }
+        });
+      }
+    };
+
+    // ---------- Native PWA Capabilities Layer (AppNative) ----------
+    const AppNative = {
+      wakeLock: null,
+
+      isStandalone() {
+        return !!(
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          window.navigator.standalone === true
+        );
+      },
+
+      registerSW() {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+          navigator.serviceWorker.register('./sw.js').catch((err) => {
+            console.warn('SW register skipped:', err && err.message ? err.message : err);
           });
-        } catch (e) {
-          return false;
         }
+      },
+
+      async requestPersistentStorage() {
+        if (navigator.storage && navigator.storage.persist) {
+          try {
+            return await navigator.storage.persist();
+          } catch (e) {
+            return false;
+          }
+        }
+        return false;
+      },
+
+      async getStorageEstimate() {
+        if (navigator.storage && navigator.storage.estimate) {
+          try {
+            const est = await navigator.storage.estimate();
+            return {
+              usageMB: ((est.usage || 0) / (1024 * 1024)).toFixed(2),
+              quotaMB: ((est.quota || 0) / (1024 * 1024)).toFixed(0)
+            };
+          } catch (e) {}
+        }
+        return null;
+      },
+
+      async keepScreenAwake(enable = true) {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          if (enable) {
+            if (!this.wakeLock) {
+              this.wakeLock = await navigator.wakeLock.request('screen');
+              this.wakeLock.addEventListener('release', () => { this.wakeLock = null; });
+            }
+          } else if (this.wakeLock) {
+            await this.wakeLock.release();
+            this.wakeLock = null;
+          }
+        } catch (e) {
+          console.warn('Wake lock error:', e && e.message ? e.message : e);
+        }
+      },
+
+      async requestNotifyPermission() {
+        if (!('Notification' in window)) return 'unsupported';
+        if (Notification.permission === 'granted') return 'granted';
+        try {
+          return await Notification.requestPermission();
+        } catch (e) {
+          return 'denied';
+        }
+      },
+
+      async notify(title, body) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        const iconUrl = generateAppIconDataUrl(192) || './icon-192.png';
+        const opts = { body, icon: iconUrl, badge: iconUrl, vibrate: [200, 100, 200] };
+        try {
+          const reg = await navigator.serviceWorker?.getRegistration();
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, opts);
+          } else {
+            new Notification(title, opts);
+          }
+        } catch (e) {
+          console.warn('Notification error:', e && e.message ? e.message : e);
+        }
+      },
+
+      updateMediaSession({ title, artist = 'Study Sanctuary Pro', onPlay, onPause, onPrev, onNext }) {
+        if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+        try {
+          const iconUrl = generateAppIconDataUrl(192) || './icon-192.png';
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: title || 'Custom Study Track',
+            artist,
+            artwork: [{ src: iconUrl, sizes: '192x192', type: 'image/png' }]
+          });
+          if (onPlay) navigator.mediaSession.setActionHandler('play', onPlay);
+          if (onPause) navigator.mediaSession.setActionHandler('pause', onPause);
+          if (onPrev) navigator.mediaSession.setActionHandler('previoustrack', onPrev);
+          if (onNext) navigator.mediaSession.setActionHandler('nexttrack', onNext);
+        } catch (e) {}
+      },
+
+      generateIconDataUrl(size = 192) {
+        return generateAppIconDataUrl(size);
       }
     };
 
@@ -1153,6 +1284,7 @@
         pomodoroBreakMin: 5,
         pomodoroEnabled: false,
         tickEnabled: false,
+        wakeLockEnabled: true,
         subjects: defaultSubjects(),
         lessonsLog: [],
         sessions: [],
@@ -1332,6 +1464,7 @@
         pomodoroBreakMin: Math.max(1, Math.min(60, Math.round(Number(src.pomodoroBreakMin) || 5))),
         pomodoroEnabled: !!src.pomodoroEnabled,
         tickEnabled: !!src.tickEnabled,
+        wakeLockEnabled: src.wakeLockEnabled !== false,
         subjects,
         lessonsLog,
         sessions,
@@ -1467,21 +1600,156 @@
 
         const plat = this.detectPlatformInfo();
         this._installGuideTab = plat.isMobile ? 'phone' : 'laptop';
-        this._isStandaloneApp = !!(
-          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-          window.navigator.standalone === true
-        );
+        this._isStandaloneApp = AppNative.isStandalone();
 
         audio.setVol(this.state.soundVolume);
         this.checkDayRollover();
         this.resetTimerDurationToCurrentMode();
         this.applyTheme();
         this.setupPWA();
+        AppNative.registerSW();
+        AppNative.requestPersistentStorage();
         this.renderNav();
         this.syncHeaderProfile();
         this.syncStatusPills();
         this.startClock();
         this.switchTab('dashboard');
+      },
+
+      downloadAppIconPng(size = 512) {
+        const url = size === 192
+          ? (this._appIcon192 || generateAppIconDataUrl(192))
+          : (this._appIcon512 || generateAppIconDataUrl(512));
+        if (!url) return;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = size === 192 ? 'icon-192.png' : 'icon-512.png';
+        a.click();
+        this.toast(this.isEn() ? `icon-${size}.png downloaded!` : `icon-${size}.png ဒေါင်းလုဒ်ပြီးပါပြီ!`);
+      },
+
+      downloadManifestJson() {
+        const manifest = {
+          id: './',
+          name: 'Study Sanctuary Pro',
+          short_name: 'Study Sanctuary',
+          description: 'Offline-first bilingual study tracker, timer, lessons and notes app',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          orientation: 'any',
+          background_color: this.state.bgColor || ORIGINAL_BG,
+          theme_color: this.state.syncColors ? (this.state.bgColor || ORIGINAL_BG) : (this.state.sidebarBgColor || ORIGINAL_SIDEBAR),
+          lang: this.state.language || 'my',
+          icons: [
+            { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/manifest+json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'manifest.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        this.toast(this.isEn() ? 'manifest.json downloaded!' : 'manifest.json ဒေါင်းလုဒ်ပြီးပါပြီ!');
+      },
+
+      downloadServiceWorkerJs() {
+        const swCode = `const CACHE_NAME = 'study-sanctuary-pro-v1';
+const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)))
+    )
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
+  if (event.request.mode === 'navigate' || (event.request.headers.get('accept') || '').includes('text/html')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return res;
+      });
+    })
+  );
+});`;
+        const blob = new Blob([swCode], { type: 'application/javascript;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'sw.js';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        this.toast(this.isEn() ? 'sw.js downloaded!' : 'sw.js ဒေါင်းလုဒ်ပြီးပါပြီ!');
+      },
+
+      async toggleWakeLockPref(checked) {
+        this.state.wakeLockEnabled = !!checked;
+        this.save();
+        if (this.timerRunning && this.state.wakeLockEnabled) {
+          await AppNative.keepScreenAwake(true);
+        } else {
+          await AppNative.keepScreenAwake(false);
+        }
+        if (this.tab === 'timer') this.switchTab('timer');
+      },
+
+      async enableAppNotifications() {
+        const isEn = this.isEn();
+        const res = await AppNative.requestNotifyPermission();
+        if (res === 'granted') {
+          this.toast(isEn ? 'Notifications enabled!' : 'Notification ဖွင့်ပြီးပါပြီ!');
+          AppNative.notify('Study Sanctuary Pro', isEn ? 'Timer notifications are ready!' : 'Timer Notification အဆင်သင့်ဖြစ်ပါပြီ!');
+        } else if (res === 'unsupported') {
+          this.toast(isEn ? 'Notifications not supported in this browser.' : 'ဤ Browser တွင် Notification မထောက်ပံ့ပါ။', 'warn');
+        } else {
+          this.toast(isEn ? 'Notification permission denied.' : 'Notification ခွင့်ပြုချက် မရပါ။', 'warn');
+        }
+      },
+
+      testAppNotification() {
+        const isEn = this.isEn();
+        if (!('Notification' in window) || Notification.permission !== 'granted') {
+          return this.enableAppNotifications();
+        }
+        AppNative.notify('Study Sanctuary Pro', isEn ? 'Focus session complete! Great work.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အလွန်ကောင်းပါတယ်။');
       },
 
       load() {
@@ -1843,16 +2111,6 @@
           console.error('downloadAppHtmlFile error:', err);
           this.toast(isEn ? 'Could not generate app file' : 'App ဖိုင် ထုတ်၍ မရပါ', 'err');
         }
-      },
-
-      downloadAppIconPng() {
-        const url = this._appIcon512 || generateAppIconDataUrl(512);
-        if (!url) return;
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'study-sanctuary-icon-512.png';
-        a.click();
-        this.toast(this.isEn() ? 'Icon downloaded!' : 'App Icon (.png) ဒေါင်းလုဒ်ပြီးပါပြီ!');
       },
 
       copyAppLink() {
@@ -3935,35 +4193,37 @@
                   : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100'}">
                   ⏰ ${isEn ? 'Ticking:' : 'နာရီသံ:'} ${this.state.tickEnabled ? 'ON' : 'OFF'}
                 </button>
-              </div>
-
-              <button type="button" onclick="app.toggleTimerPause()" class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center rounded-full group focus:outline-none">
-                <svg class="w-full h-full -rotate-90" viewBox="0 0 260 260" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="timerRingGrad" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stop-color="#34d399" />
-                      <stop offset="100%" stop-color="#0d9488" />
-                    </linearGradient>
-                  </defs>
-                  <circle cx="130" cy="130" r="${radius}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14"></circle>
-                  <circle id="timer-ring-arc" cx="130" cy="130" r="${radius}" fill="none" stroke="url(#timerRingGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="0" class="transition-all duration-300"></circle>
-                </svg>
-                <div class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-6">
-                  <span id="timer-phase-badge" class="hidden px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-300 text-[10px] font-bold">BREAK</span>
-                  <span id="timer-display" class="text-4xl sm:text-5xl font-extrabold tabular-nums tracking-tight text-emerald-400 group-hover:scale-105 transition">${formatHHMMSS(this.timerRemainingSeconds)}</span>
-                  <span id="timer-status-text" class="text-xs opacity-75 font-semibold">${isEn ? 'Tap to Start / Resume' : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်'}</span>
-                </div>
-              </button>
-
-              <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm font-bold">
-                <button type="button" onclick="app.resetTimer()" class="px-5 py-2.5 rounded-2xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/25 transition">
-                  ↺ ${isEn ? 'Reset' : 'ပြန်စမည်'}
-                </button>
-                <button type="button" onclick="app.completeTimerSession()" class="px-5 py-2.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-400/35 hover:bg-amber-500/30 transition">
-                  ✓ ${isEn ? 'Finish Session' : 'ပြီးဆုံးမှတ်မည်'}
+                <button type="button" onclick="app.toggleWakeLockPref(!app.state.wakeLockEnabled)" class="px-3.5 py-1.5 rounded-full border transition ${this.state.wakeLockEnabled
+                  ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400/50'
+                  : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100'}">
+                  🔆 ${isEn ? 'Screen Awake:' : 'Screen မပိတ်:'} ${this.state.wakeLockEnabled ? 'ON' : 'OFF'}
                 </button>
               </div>
               <p id="timer-session-meta" class="hidden text-xs font-bold tabular-nums px-3.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25"></p>
+
+              <!-- Circular Click-to-Start / Pause Timer Ring -->
+              <button type="button" onclick="app.toggleTimerPause()" class="relative w-64 h-64 rounded-full flex items-center justify-center focus:outline-none group">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 256 256" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#10b981"></stop>
+                      <stop offset="100%" stop-color="#14b8a6"></stop>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="128" cy="128" r="${radius}" fill="none" stroke="rgba(16,185,129,0.16)" stroke-width="14"></circle>
+                  <circle id="timer-ring-arc" cx="128" cy="128" r="${radius}" fill="none" stroke="url(#timerGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.35s linear;"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center gap-1 px-4">
+                  <span id="timer-phase-badge" class="hidden px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-300 text-[10px] font-extrabold tracking-wide"></span>
+                  <span id="timer-display" class="text-4xl font-extrabold tabular-nums tracking-tight group-hover:scale-105 transition">${formatHHMMSS(this.timerRemainingSeconds)}</span>
+                  <span id="timer-status-text" class="text-[11px] opacity-70 font-semibold">${isEn ? 'Tap to Start / Resume' : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်'}</span>
+                </div>
+              </button>
+
+              <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs font-bold">
+                <button type="button" onclick="app.resetTimer()" class="px-5 py-2.5 rounded-2xl glass border border-emerald-500/25 hover:bg-emerald-500/15 transition">↺ ${isEn ? 'Reset' : 'ပြန်စမည်'}</button>
+                <button type="button" onclick="app.completeTimerSession()" class="px-5 py-2.5 rounded-2xl bg-amber-500/20 text-amber-500 dark:text-amber-300 border border-amber-400/40 hover:bg-amber-500/30 transition">✓ ${isEn ? 'Complete & Save' : 'ပြီးဆုံးမှတ်မည်'}</button>
+              </div>
             </div>
 
             <div class="glass rounded-3xl p-5 space-y-4">
@@ -4092,6 +4352,7 @@
         if (this.timerRemainingSeconds <= 0) this.resetTimerDurationToCurrentMode();
         this.timerRunning = true;
         this._sessionPeriod = this.currentPeriodKey();
+        if (this.state.wakeLockEnabled) AppNative.keepScreenAwake(true);
 
         this._timerInterval = setInterval(() => {
           if (!this.timerRunning) return;
@@ -4131,6 +4392,7 @@
                 this.timerRemainingSeconds = this.timerTotalSeconds;
                 this._sessionStartedAt = null;
                 this.toast(this.isEn() ? 'Focus done! Break started.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အနားယူချိန် စတင်ပါပြီ။');
+                AppNative.notify('Study Sanctuary Pro', this.isEn() ? 'Focus done! Break started.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အနားယူချိန် စတင်ပါပြီ။');
               } else {
                 this.timerPhase = 'focus';
                 this.timerTotalSeconds = this.state.pomodoroFocusMin * 60;
@@ -4138,11 +4400,13 @@
                 this._sessionStartedAt = Date.now();
                 this._sessionPeriod = this.currentPeriodKey();
                 this.toast(this.isEn() ? 'Break done! Back to focus.' : 'အနားယူချိန် ပြည့်ပါပြီ! ပြန်စတင်ပါမည်။');
+                AppNative.notify('Study Sanctuary Pro', this.isEn() ? 'Break done! Back to focus.' : 'အနားယူချိန် ပြည့်ပါပြီ! ပြန်စတင်ပါမည်။');
               }
               this.syncTimerUI();
             } else {
               this.pauseTimer();
               this.toast(this.isEn() ? 'Session completed!' : 'အချိန်မှတ် ပြီးဆုံးပါပြီ!');
+              AppNative.notify('Study Sanctuary Pro', this.isEn() ? 'Study session completed!' : 'စာကျက်ချိန် ပြီးဆုံးပါပြီ!');
             }
           }
         }, 1000);
@@ -4157,6 +4421,7 @@
 
       pauseTimer() {
         this.timerRunning = false;
+        AppNative.keepScreenAwake(false);
         if (this._timerInterval) {
           clearInterval(this._timerInterval);
           this._timerInterval = null;
@@ -4470,6 +4735,14 @@
             return this.toast(isEn ? 'Audio file missing — please re-upload.' : 'အသံဖိုင် မတွေ့ပါ — ပြန်ထည့်ပေးပါ။', 'warn');
           }
           await audio.playCustom(trackId, srcUrl, isObj);
+          AppNative.updateMediaSession({
+            title: track.name,
+            artist: 'Study Sanctuary Pro',
+            onPlay: () => { if (audio.customAudio) audio.customAudio.play().catch(() => {}); },
+            onPause: () => { if (audio.customAudio) audio.customAudio.pause(); },
+            onPrev: () => this.prevCustomSong(),
+            onNext: () => this.nextCustomSong()
+          });
           this.syncCustomSongUI();
           this.syncFloatingMusicBar();
         } catch (err) {
@@ -6438,13 +6711,27 @@
             <div class="glass rounded-3xl p-5 space-y-4 text-xs border border-teal-500/30">
               <div>
                 <h3 class="font-bold text-base">📲 ${isEn ? 'Download & Install App (Laptop & Phone)' : 'App ဒေါင်းလုဒ် နှင့် သွင်းယူရန် (Laptop နှင့် ဖုန်း)'}</h3>
-                <p class="opacity-75 mt-1 leading-relaxed">${isEn ? 'Download Study Sanctuary Pro as an offline .html app file or install it directly on Windows, Mac, Android, and iPhone/iPad.' : 'Study Sanctuary Pro ကို Offline .html ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်နိုင်သလို Windows၊ Mac၊ Android နှင့် iPhone/iPad တွင် App အဖြစ် သွင်းယူသုံးစွဲနိုင်ပါသည်။'}</p>
+                <p class="opacity-75 mt-1 leading-relaxed">${isEn ? 'Download Study Sanctuary Pro as an offline .html app file or real PWA files (manifest.json, sw.js, icons) to install on Windows, Mac, Android, and iPhone/iPad.' : 'Study Sanctuary Pro ကို Offline .html ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်နိုင်သလို တကယ့် App အဖြစ် သွင်းယူရန် manifest.json, sw.js နှင့် icon များကိုလည်း ထုတ်ယူနိုင်ပါသည်။'}</p>
               </div>
-              <div class="flex flex-wrap gap-2 font-bold">
+              <div class="flex flex-wrap items-center gap-2 font-bold">
                 ${nativeInstallSettingsBtn}
                 <button type="button" onclick="app.downloadAppHtmlFile(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white shadow hover:opacity-90">⬇ ${isEn ? 'Download App (.html)' : 'App (.html) ဒေါင်းမည်'}</button>
                 <button type="button" onclick="app.openInstallModal('laptop')" class="px-3.5 py-2.5 rounded-xl glass border border-emerald-500/30 hover:bg-emerald-500/15">💻 ${isEn ? 'Laptop Guide' : 'Laptop နည်းလမ်း'}</button>
                 <button type="button" onclick="app.openInstallModal('phone')" class="px-3.5 py-2.5 rounded-xl glass border border-teal-500/30 hover:bg-teal-500/15">📱 ${isEn ? 'Phone Guide' : 'ဖုန်း နည်းလမ်း'}</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-emerald-500/15 font-bold">
+                <button type="button" onclick="app.downloadManifestJson()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">📄 manifest.json</button>
+                <button type="button" onclick="app.downloadServiceWorkerJs()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">⚙ sw.js</button>
+                <button type="button" onclick="app.downloadAppIconPng(192)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-192.png</button>
+                <button type="button" onclick="app.downloadAppIconPng(512)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-512.png</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-emerald-500/15">
+                <label class="flex items-center gap-2 font-bold cursor-pointer">
+                  <input type="checkbox" ${this.state.wakeLockEnabled ? 'checked' : ''} onchange="app.toggleWakeLockPref(this.checked)" class="accent-emerald-500 w-4 h-4">
+                  <span>${isEn ? 'Keep screen awake while timer runs' : 'Timer Run နေချိန် Screen မပိတ်စေရန်'}</span>
+                </label>
+                <button type="button" onclick="app.enableAppNotifications()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold hover:bg-sky-500/30">🔔 ${isEn ? 'Enable Notifications' : 'Notification ဖွင့်မည်'}</button>
+                <button type="button" onclick="app.testAppNotification()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 font-bold hover:bg-emerald-500/20">${isEn ? 'Test Alert' : 'စမ်းသပ်မည်'}</button>
               </div>
             </div>
 
@@ -6898,6 +7185,13 @@
       } catch (e) {}
     });
 
+    // Re-acquire Wake Lock when returning to a running focus timer
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && app.timerRunning && app.state.wakeLockEnabled) {
+        AppNative.keepScreenAwake(true);
+      }
+    });
+
     // Boot application safely on window load
     window.onload = function () {
       try {
@@ -6909,4 +7203,3 @@
   </script>
 </body>
 </html>
-```
