@@ -1,9 +1,18 @@
+```html
 <!DOCTYPE html>
 <html lang="my" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Study Sanctuary Pro</title>
+  <!-- Mobile & Desktop Installable App (PWA) Meta Tags -->
+  <meta name="theme-color" content="#04120e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Study Sanctuary" />
+  <link id="app-favicon" rel="icon" type="image/png" href="" />
+  <link id="app-apple-icon" rel="apple-touch-icon" href="" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -174,8 +183,15 @@
         <nav id="sidebar-nav" class="space-y-1.5" aria-label="Main navigation"></nav>
       </div>
 
-      <!-- Sidebar Footer: Myanmar Clock + Collapse (NO Toggle Theme button) -->
+      <!-- Sidebar Footer: App Download + Myanmar Clock + Collapse (NO Toggle Theme button) -->
       <div class="space-y-2.5 pt-4 border-t border-emerald-500/15 mt-4">
+        <button type="button" id="sidebar-install-btn" onclick="app.openInstallModal()" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600/25 to-teal-600/25 hover:from-emerald-600/40 hover:to-teal-600/40 border border-emerald-500/35 text-xs font-bold text-emerald-500 dark:text-emerald-300 transition">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="shrink-0 text-sm">📲</span>
+            <span id="sidebar-install-label" class="sidebar-label truncate">App ဒေါင်းမည်</span>
+          </span>
+          <span id="sidebar-install-badge" class="sidebar-label text-[11px] shrink-0">⬇</span>
+        </button>
         <div class="rounded-2xl px-3 py-2.5 bg-black/20 border border-emerald-500/15 flex items-center justify-between gap-2 text-xs">
           <span id="sidebar-clock-label" class="sidebar-label text-[11px] opacity-75 truncate">မြန်မာစံတော်ချိန်</span>
           <span id="sidebar-clock" class="font-bold text-emerald-400 tabular-nums shrink-0">--:--:--</span>
@@ -606,6 +622,94 @@
       return `"${s}"`;
     }
 
+    // Draw a crisp cross-platform Study Sanctuary PNG App Icon (Laptop / Android / iOS)
+    function generateAppIconDataUrl(size = 192) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const r = size * 0.22;
+
+        // Rounded emerald-to-teal gradient background
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#10b981');
+        grad.addColorStop(1, '#0f766e');
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Soft top-left inner sheen
+        ctx.save();
+        ctx.clip();
+        const sheen = ctx.createRadialGradient(size * 0.25, size * 0.2, size * 0.05, size * 0.25, size * 0.2, size * 0.8);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, size, size);
+        ctx.restore();
+
+        // Open book emblem (left & right pages)
+        const cx = size * 0.5;
+        const cy = size * 0.53;
+        const pw = size * 0.28;
+        const ph = size * 0.34;
+
+        ctx.fillStyle = '#ecfdf5';
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.02, cy - ph * 0.42);
+        ctx.quadraticCurveTo(cx - pw * 0.65, cy - ph * 0.55, cx - pw, cy - ph * 0.35);
+        ctx.lineTo(cx - pw, cy + ph * 0.45);
+        ctx.quadraticCurveTo(cx - pw * 0.55, cy + ph * 0.28, cx - size * 0.02, cy + ph * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(cx + size * 0.02, cy - ph * 0.42);
+        ctx.quadraticCurveTo(cx + pw * 0.65, cy - ph * 0.55, cx + pw, cy - ph * 0.35);
+        ctx.lineTo(cx + pw, cy + ph * 0.45);
+        ctx.quadraticCurveTo(cx + pw * 0.55, cy + ph * 0.28, cx + size * 0.02, cy + ph * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle lines on pages
+        ctx.strokeStyle = 'rgba(15, 118, 110, 0.35)';
+        ctx.lineWidth = Math.max(1.5, size * 0.022);
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+          const ly = cy - ph * 0.14 + i * (ph * 0.2);
+          ctx.beginPath();
+          ctx.moveTo(cx - pw * 0.78, ly);
+          ctx.lineTo(cx - size * 0.08, ly + ph * 0.02);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx + size * 0.08, ly + ph * 0.02);
+          ctx.lineTo(cx + pw * 0.78, ly);
+          ctx.stroke();
+        }
+
+        // Golden focus spark dot above book spine
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(cx, size * 0.22, size * 0.068, 0, Math.PI * 2);
+        ctx.fill();
+
+        return canvas.toDataURL('image/png');
+      } catch (e) {
+        return '';
+      }
+    }
+
     // ---------- IndexedDB Wrapper (Offline files, images & uploaded audio) ----------
     const FileStore = {
       _dbPromise: null,
@@ -860,7 +964,6 @@
             low.connect(master);
             src.start();
             this.ambientNodes.push(src, low);
-            // Soft crackle pops
             const crackle = setInterval(() => {
               if (this.activeAmbient !== 'fireplace' || !this.ctx || !this.ambientGain) return;
               if (Math.random() > 0.45) return;
@@ -913,7 +1016,6 @@
         this.customTrackId = trackId;
         this.customAudio.src = srcUrl;
         this.customAudio.volume = this.vol;
-        // Guard against InvalidStateError on browsers that disallow seeking before metadata loads
         try { this.customAudio.currentTime = 0; } catch (e) {}
         await this.customAudio.play();
       },
@@ -1255,6 +1357,14 @@
       tab: 'dashboard',
       sidebarCollapsed: false,
 
+      // App Download / PWA state
+      _deferredInstallPrompt: null,
+      _isStandaloneApp: false,
+      _manifestObjectUrl: null,
+      _installGuideTab: 'laptop',
+      _appIcon192: '',
+      _appIcon512: '',
+
       // Dashboard filters
       dashSubFilter: 'All',
       dashPeriodFilter: 'all',
@@ -1355,10 +1465,18 @@
         this.lessonCalMonth = m - 1;
         this.activeSubjectName = this.state.subjects[0]?.name || 'Myanmar';
 
+        const plat = this.detectPlatformInfo();
+        this._installGuideTab = plat.isMobile ? 'phone' : 'laptop';
+        this._isStandaloneApp = !!(
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          window.navigator.standalone === true
+        );
+
         audio.setVol(this.state.soundVolume);
         this.checkDayRollover();
         this.resetTimerDurationToCurrentMode();
         this.applyTheme();
+        this.setupPWA();
         this.renderNav();
         this.syncHeaderProfile();
         this.syncStatusPills();
@@ -1390,6 +1508,357 @@
             'warn'
           );
         }
+      },
+
+      // ---------- App Download & PWA Helpers (Laptop & Phone) ----------
+      detectPlatformInfo() {
+        const ua = String(navigator.userAgent || '');
+        const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+        const isWindows = /Windows/i.test(ua);
+        const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIOS;
+        const isChromeOS = /CrOS/i.test(ua);
+        const isLinux = /Linux/i.test(ua) && !isAndroid;
+        const isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
+        let osLabel = 'Laptop / PC';
+        if (isIOS) osLabel = 'iPhone / iPad (iOS)';
+        else if (isAndroid) osLabel = 'Android';
+        else if (isWindows) osLabel = 'Windows';
+        else if (isMac) osLabel = 'macOS';
+        else if (isChromeOS) osLabel = 'Chromebook';
+        else if (isLinux) osLabel = 'Linux';
+        return { isMobile, isIOS, isAndroid, isWindows, isMac, isChromeOS, isLinux, osLabel };
+      },
+
+      setupPWA() {
+        this._appIcon192 = generateAppIconDataUrl(192);
+        this._appIcon512 = generateAppIconDataUrl(512);
+        const fav = document.getElementById('app-favicon');
+        if (fav && this._appIcon192) fav.href = this._appIcon192;
+        const apple = document.getElementById('app-apple-icon');
+        if (apple && this._appIcon192) apple.href = this._appIcon192;
+        this.refreshWebManifest();
+        this.syncInstallButtons();
+      },
+
+      refreshWebManifest() {
+        try {
+          const isHttp = location.protocol === 'https:' || location.protocol === 'http:';
+          if (!isHttp) return;
+          const oldLink = document.getElementById('app-manifest-link');
+          if (oldLink) oldLink.remove();
+          if (this._manifestObjectUrl) {
+            try { URL.revokeObjectURL(this._manifestObjectUrl); } catch (e) {}
+            this._manifestObjectUrl = null;
+          }
+          const manifest = {
+            name: 'Study Sanctuary Pro',
+            short_name: 'Study Sanctuary',
+            description: 'Offline-friendly study planner, focus timer, lessons tracker, notes & songs.',
+            start_url: location.href,
+            display: 'standalone',
+            background_color: this.state.bgColor || ORIGINAL_BG,
+            theme_color: this.state.syncColors ? (this.state.bgColor || ORIGINAL_BG) : (this.state.sidebarBgColor || ORIGINAL_SIDEBAR),
+            icons: [
+              ...(this._appIcon192 ? [{ src: this._appIcon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }] : []),
+              ...(this._appIcon512 ? [{ src: this._appIcon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] : [])
+            ]
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          this._manifestObjectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('link');
+          link.id = 'app-manifest-link';
+          link.rel = 'manifest';
+          link.href = this._manifestObjectUrl;
+          document.head.appendChild(link);
+        } catch (e) {}
+      },
+
+      syncInstallButtons() {
+        const isEn = this.isEn();
+        const sbLabel = document.getElementById('sidebar-install-label');
+        const sbBadge = document.getElementById('sidebar-install-badge');
+        if (sbLabel) {
+          if (this._isStandaloneApp) sbLabel.textContent = isEn ? 'App Installed' : 'App သွင်းပြီး';
+          else if (this._deferredInstallPrompt) sbLabel.textContent = isEn ? 'Install App' : 'App သွင်းမည်';
+          else sbLabel.textContent = isEn ? 'Download App' : 'App ဒေါင်းမည်';
+        }
+        if (sbBadge) {
+          sbBadge.textContent = this._isStandaloneApp ? '✓' : '⬇';
+        }
+        const nativeBtn = document.getElementById('install-modal-native-btn');
+        if (nativeBtn) {
+          nativeBtn.classList.toggle('hidden', !this._deferredInstallPrompt || this._isStandaloneApp);
+        }
+      },
+
+      async triggerNativeInstall() {
+        const isEn = this.isEn();
+        if (!this._deferredInstallPrompt) {
+          this.openInstallModal();
+          return;
+        }
+        try {
+          const promptEvt = this._deferredInstallPrompt;
+          promptEvt.prompt();
+          const choice = await promptEvt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            this._deferredInstallPrompt = null;
+            this._isStandaloneApp = true;
+            this.syncInstallButtons();
+            this.syncStatusPills();
+            this.closeModal();
+            this.toast(isEn ? 'App installed!' : 'App သွင်းပြီးပါပြီ!');
+          }
+        } catch (e) {
+          console.error('Native install prompt error:', e);
+        }
+      },
+
+      openInstallModal(tab = null) {
+        if (tab === 'laptop' || tab === 'phone') {
+          this._installGuideTab = tab;
+        }
+        this.modal(this.renderInstallModalHtml(), true);
+        this.syncInstallButtons();
+      },
+
+      setInstallGuideTab(tab) {
+        this._installGuideTab = tab === 'phone' ? 'phone' : 'laptop';
+        const body = document.getElementById('install-modal-root');
+        if (body) {
+          body.outerHTML = this.renderInstallModalHtml();
+          this.syncInstallButtons();
+        }
+      },
+
+      renderInstallModalHtml() {
+        const isEn = this.isEn();
+        const plat = this.detectPlatformInfo();
+        const activeTab = this._installGuideTab === 'phone' ? 'phone' : 'laptop';
+        const isHttp = (location.protocol === 'https:' || location.protocol === 'http:') && !!location.hostname;
+
+        const iconPreviewHtml = this._appIcon192
+          ? `<img src="${this._appIcon192}" alt="Study Sanctuary Pro" class="w-14 h-14 rounded-2xl shadow-lg shrink-0" />`
+          : `<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-2xl shadow-lg shrink-0">📚</div>`;
+
+        const installedBadgeHtml = this._isStandaloneApp
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">✓ ${isEn ? 'Installed' : 'သွင်းပြီး'}</span>`
+          : '';
+
+        const nativeInstallHtml = (this._deferredInstallPrompt && !this._isStandaloneApp)
+          ? `<button type="button" id="install-modal-native-btn" onclick="app.triggerNativeInstall()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-lg hover:opacity-95 transition">
+               ⚡ ${isEn ? `Install App Directly on ${plat.osLabel}` : `${plat.osLabel} ပေါ်တွင် App အဖြစ် တိုက်ရိုက်သွင်းမည်`}
+             </button>`
+          : '';
+
+        const laptopCls = activeTab === 'laptop'
+          ? 'bg-emerald-600 text-white shadow'
+          : 'glass opacity-80 hover:opacity-100';
+        const phoneCls = activeTab === 'phone'
+          ? 'bg-teal-600 text-white shadow'
+          : 'glass opacity-80 hover:opacity-100';
+
+        const guideBodyHtml = activeTab === 'laptop'
+          ? `
+            <div class="rounded-2xl p-4 bg-black/15 border border-emerald-500/20 space-y-2.5 leading-relaxed">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-extrabold text-sm">💻 ${isEn ? 'Windows / Mac / Chromebook / Linux' : 'Windows / Mac / Chromebook / Linux တွင် သွင်းနည်း'}</p>
+                <button type="button" onclick="app.downloadAppIconPng()" class="px-2.5 py-1 rounded-xl bg-black/20 hover:bg-emerald-500/20 text-[10px] font-bold">🖼 ${isEn ? 'Save Icon (.png)' : 'Icon (.png) သိမ်း'}</button>
+              </div>
+              <div class="space-y-2 text-[11px] opacity-90">
+                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
+                  <p class="font-bold text-emerald-400">1) ${isEn ? 'Offline App File (Recommended everywhere)' : 'Offline App ဖိုင် (.html) — အင်တာနက်မလိုဘဲ သုံးနည်း'}</p>
+                  <p>${isEn ? 'Click "Download App (.html)" above, save it to your Desktop or Documents, then double-click to launch anytime — even offline.' : 'အထက်ပါ “App (.html) ဒေါင်းမည်” ကိုနှိပ်ပြီး Desktop သို့မဟုတ် Documents တွင် သိမ်းထားပါ။ အင်တာနက်မရှိလဲ Double-Click နှိပ်ပြီး အမြဲဖွင့်သုံးနိုင်ပါသည်။'}</p>
+                </div>
+                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
+                  <p class="font-bold text-sky-400">2) ${isEn ? 'Chrome / Edge Standalone Window' : 'Chrome / Edge ဖြင့် သီးသန့် App ဝင်းဒိုး လုပ်နည်း'}</p>
+                  <p>${isEn ? 'Click the Install icon (⊕) in the address bar — or open menu (⋮) → Save and share / Cast, save, and share → Install page as app / Create shortcut and tick "Open as window".' : 'Address Bar ညာဘက်ရှိ Install (⊕) ကိုနှိပ်ပါ — သို့မဟုတ် ⋮ → Save and share / Apps → Install page as app / Create shortcut နှိပ်ပြီး “Open as window” ကို အမှန်ခြစ်ပါ။'}</p>
+                </div>
+                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
+                  <p class="font-bold text-teal-300">3) ${isEn ? 'Mac (Safari)' : 'Mac (Safari) တွင် Dock ထည့်နည်း'}</p>
+                  <p>${isEn ? 'When opened via a web link: File → Add to Dock.' : 'Web link ဖြင့် ဖွင့်ထားပါက Menu Bar → File → Add to Dock နှိပ်ပါ။'}</p>
+                </div>
+              </div>
+            </div>
+          `
+          : `
+            <div class="rounded-2xl p-4 bg-black/15 border border-teal-500/20 space-y-2.5 leading-relaxed">
+              <p class="font-extrabold text-sm">📱 ${isEn ? 'Android & iPhone / iPad' : 'Android နှင့် iPhone / iPad တွင် သွင်းနည်း'}</p>
+              <div class="space-y-2 text-[11px] opacity-90">
+                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
+                  <p class="font-bold text-emerald-400">🤖 Android (Chrome / Edge)</p>
+                  <p>${isEn ? 'Option A: Tap menu (⋮) → "Install app" or "Add to Home screen" to launch like a native app.' : 'နည်းလမ်း (၁) — Chrome ညာဘက်အပေါ် ⋮ → “Install app” သို့မဟုတ် “Add to Home screen” နှိပ်ပြီး Home Screen ပေါ်တွင် App အဖြစ် တင်သုံးနိုင်ပါသည်။'}</p>
+                  <p>${isEn ? 'Option B: Tap "Download App (.html)" above, then open the saved file in Downloads with Chrome.' : 'နည်းလမ်း (၂) — အထက်ပါ “App (.html) ဒေါင်းမည်” ကိုနှိပ်ပြီး Downloads ထဲရှိ ဖိုင်ကို Chrome ဖြင့် ဖွင့်သုံးနိုင်ပါသည်။'}</p>
+                </div>
+                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
+                  <p class="font-bold text-sky-400">🍎 iPhone / iPad (Safari)</p>
+                  <p>${isEn ? 'Open this app link in Safari → tap Share (↑) at the bottom → choose "Add to Home Screen" → tap Add.' : 'Safari ဖြင့် ဖွင့်ထားချိန် အောက်ဘက်ရှိ Share (↑) ခလုတ်ကို နှိပ်ပါ → “Add to Home Screen” ကိုရွေးပြီး Add နှိပ်ပါ။'}</p>
+                  <p class="text-[10px] opacity-75">${isEn ? 'Note: On iOS, Safari Quick Look may restrict scripts inside local .html files, so "Add to Home Screen" from Safari works best.' : 'မှတ်ချက် — iPhone တွင် .html ဖိုင်တိုက်ရိုက်ဖွင့်ပါက Script ကန့်သတ်နိုင်သဖြင့် Safari မှ Add to Home Screen ပြုလုပ်ခြင်းက အကောင်းဆုံးဖြစ်ပါသည်။'}</p>
+                </div>
+              </div>
+            </div>
+          `;
+
+        const copyLinkBtn = isHttp
+          ? `<button type="button" onclick="app.copyAppLink()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold hover:bg-sky-500/30 transition">🔗 ${isEn ? 'Copy App Link' : 'App Link ကူးမည်'}</button>`
+          : '';
+
+        return `
+          <div id="install-modal-root" class="space-y-4 text-xs">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${iconPreviewHtml}
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-base sm:text-lg font-extrabold truncate">📲 ${isEn ? 'Download & Install App' : 'App ဒေါင်းလုဒ် နှင့် သွင်းယူရန်'}</h3>
+                    ${installedBadgeHtml}
+                  </div>
+                  <p class="text-[11px] opacity-75">${isEn ? `Detected device: <b>${escapeHtml(plat.osLabel)}</b>` : `လက်ရှိစက်: <b>${escapeHtml(plat.osLabel)}</b>`}</p>
+                </div>
+              </div>
+              <button type="button" onclick="app.closeModal()" class="px-2.5 py-1 rounded-xl glass font-bold shrink-0">✕</button>
+            </div>
+
+            ${nativeInstallHtml}
+
+            <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-500/15 to-teal-500/10 border border-emerald-500/30 space-y-3">
+              <div class="space-y-1">
+                <p class="font-extrabold text-sm">⬇ ${isEn ? 'Download Offline App (.html)' : 'Offline App ဖိုင် (.html) ဒေါင်းလုဒ်လုပ်မည်'}</p>
+                <p class="text-[11px] opacity-80 leading-relaxed">${isEn ? 'Save the complete self-contained Study Sanctuary Pro app to your Laptop or Phone to use anytime.' : 'Study Sanctuary Pro အက်ပ်တစ်ခုလုံးကို ဖိုင်တစ်ခုတည်း (.html) အဖြစ် Laptop သို့မဟုတ် ဖုန်းထဲ သိမ်းပြီး အချိန်မရွေး ဖွင့်သုံးနိုင်ပါသည်။'}</p>
+              </div>
+              <label class="flex items-start gap-2 font-semibold cursor-pointer text-[11px]">
+                <input id="dl-include-state" type="checkbox" checked class="accent-emerald-500 w-4 h-4 mt-0.5 shrink-0">
+                <span>${isEn ? 'Include current data (lessons, notes, tasks, settings & profile photo)' : 'လက်ရှိ ဒေတာများ (သင်ခန်းစာ၊ မှတ်စု၊ Task၊ ဆက်တင်နှင့် ပရိုဖိုင်ပုံ) တစ်ပါတီ ထည့်သွင်းမည်'}</span>
+              </label>
+              <button type="button" onclick="app.downloadAppHtmlFile()" class="w-full py-2.5 rounded-2xl bg-emerald-600 text-white font-extrabold shadow hover:opacity-90 transition">
+                ⬇ ${isEn ? 'Download Study-Sanctuary-Pro.html' : 'Study-Sanctuary-Pro.html ဒေါင်းမည်'}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 font-bold">
+              <button type="button" onclick="app.setInstallGuideTab('laptop')" class="py-2 rounded-xl transition ${laptopCls}">💻 ${isEn ? 'Laptop / PC' : 'Laptop / ကွန်ပျူတာ'}</button>
+              <button type="button" onclick="app.setInstallGuideTab('phone')" class="py-2 rounded-xl transition ${phoneCls}">📱 ${isEn ? 'Phone / Tablet' : 'ဖုန်း / Tablet'}</button>
+            </div>
+
+            ${guideBodyHtml}
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-500/15 text-[11px]">
+              <p class="opacity-70">${isEn ? 'Move uploaded songs & PDFs with Save Code (.ssp).' : 'Upload တင်ထားသော သီချင်းနှင့် ဖိုင်များကို Save Code (.ssp) ဖြင့် ကူးယူပါ။'}</p>
+              <div class="flex flex-wrap gap-1.5 font-bold">
+                ${copyLinkBtn}
+                <button type="button" onclick="app.openSaveCodeModal('save')" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 transition">🔑 Save Code (.ssp)</button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      buildDownloadableAppHtml(includeState = true) {
+        this.save();
+        const clone = document.documentElement.cloneNode(true);
+
+        // Remove expired blob manifest link and any prior seed script
+        clone.querySelector('#app-manifest-link')?.remove();
+        clone.querySelector('#ssp-seed-script')?.remove();
+
+        // Clear dynamically rendered views so the downloaded app starts clean
+        const clearIds = [
+          'sidebar-nav',
+          'mobile-bottom-nav',
+          'header-pills',
+          'header-date',
+          'app-view',
+          'modal-box',
+          'toast-root'
+        ];
+        for (const id of clearIds) {
+          const el = clone.querySelector('#' + id);
+          if (el) el.innerHTML = '';
+        }
+
+        // Reset shell UI defaults
+        const greet = clone.querySelector('#header-greeting');
+        if (greet) greet.textContent = '👋 ကျောင်းသား';
+        const avatar = clone.querySelector('#header-avatar-btn');
+        if (avatar) avatar.textContent = '🌱';
+        const modalRoot = clone.querySelector('#modal-root');
+        if (modalRoot) { modalRoot.classList.add('hidden'); modalRoot.classList.remove('flex'); }
+        const lbRoot = clone.querySelector('#lightbox-root');
+        if (lbRoot) { lbRoot.classList.add('hidden'); lbRoot.classList.remove('flex'); }
+        clone.querySelector('#live-study-banner')?.classList.add('hidden');
+        clone.querySelector('#floating-music-bar')?.classList.add('hidden');
+        clone.querySelector('#mobile-sidebar-backdrop')?.classList.add('hidden');
+
+        // Ensure sidebar starts expanded on new device
+        const sb = clone.querySelector('#app-sidebar');
+        if (sb) {
+          sb.classList.remove('w-20');
+          sb.classList.add('w-64');
+          sb.querySelectorAll('.sidebar-label').forEach(el => el.classList.remove('hidden'));
+        }
+        const mainWrap = clone.querySelector('#app-main-wrap');
+        if (mainWrap) {
+          mainWrap.classList.remove('lg:ml-20');
+          mainWrap.classList.add('lg:ml-64');
+        }
+        const colIcon = clone.querySelector('#sidebar-collapse-icon');
+        if (colIcon) colIcon.textContent = '‹';
+
+        // Optionally seed current state safely (only if destination device has no existing data)
+        if (includeState) {
+          const rawJson = JSON.stringify(this.state);
+          const safeJsonLiteral = JSON.stringify(rawJson)
+            .replace(/<\//g, '<\\/')
+            .replace(/\u2028/g, '\\u2028')
+            .replace(/\u2029/g, '\\u2029');
+          const seedScript = document.createElement('script');
+          seedScript.id = 'ssp-seed-script';
+          seedScript.textContent = `(function(){try{if(!localStorage.getItem('${STORAGE_KEY}')){localStorage.setItem('${STORAGE_KEY}',${safeJsonLiteral});}}catch(e){}})();`;
+          const bodyEl = clone.querySelector('body');
+          const mainScript = bodyEl ? Array.from(bodyEl.querySelectorAll('script')).pop() : null;
+          if (bodyEl && mainScript) bodyEl.insertBefore(seedScript, mainScript);
+          else if (bodyEl) bodyEl.appendChild(seedScript);
+        }
+
+        return '<!DOCTYPE html>\n' + clone.outerHTML;
+      },
+
+      downloadAppHtmlFile(explicitInclude = null) {
+        const isEn = this.isEn();
+        const chk = document.getElementById('dl-include-state');
+        const includeState = explicitInclude !== null ? !!explicitInclude : (chk ? !!chk.checked : true);
+        try {
+          const html = this.buildDownloadableAppHtml(includeState);
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = includeState ? `Study-Sanctuary-Pro-${todayKey()}.html` : 'Study-Sanctuary-Pro.html';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+          this.toast(isEn
+            ? 'App file (.html) downloaded!'
+            : 'App ဖိုင် (.html) ဒေါင်းလုဒ်ပြီးပါပြီ!');
+        } catch (err) {
+          console.error('downloadAppHtmlFile error:', err);
+          this.toast(isEn ? 'Could not generate app file' : 'App ဖိုင် ထုတ်၍ မရပါ', 'err');
+        }
+      },
+
+      downloadAppIconPng() {
+        const url = this._appIcon512 || generateAppIconDataUrl(512);
+        if (!url) return;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'study-sanctuary-icon-512.png';
+        a.click();
+        this.toast(this.isEn() ? 'Icon downloaded!' : 'App Icon (.png) ဒေါင်းလုဒ်ပြီးပါပြီ!');
+      },
+
+      copyAppLink() {
+        const isEn = this.isEn();
+        const ok = copyTextFallback(window.location.href);
+        this.toast(ok ? (isEn ? 'App link copied!' : 'App Link ကူးယူပြီးပါပြီ!') : (isEn ? 'Copy failed' : 'ကူးယူ၍ မရပါ'), ok ? 'ok' : 'warn');
       },
 
       // Automatically carry over yesterday's unfinished lessons & remaining goal seconds
@@ -1573,6 +2042,9 @@
           lightBg ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.22)'
         );
 
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', bg);
+
         const bgLayer = document.getElementById('app-bg-layer');
         const bgOverlay = document.getElementById('app-bg-overlay');
         if (bgLayer) {
@@ -1596,6 +2068,7 @@
             sidebar.classList.remove('sidebar-has-img');
           }
         }
+        this.refreshWebManifest();
       },
 
       setLanguage(lang) {
@@ -1757,7 +2230,7 @@
                 ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg'
                 : 'hover:bg-emerald-500/15 opacity-80 hover:opacity-100'}">
                 <span class="text-lg shrink-0">${it.icon}</span>
-                <span class="sidebar-label truncate">${escapeHtml(it.label)}</span>
+                <span class="sidebar-label truncate ${this.sidebarCollapsed ? 'hidden' : ''}">${escapeHtml(it.label)}</span>
               </button>
             `;
           }).join('');
@@ -1782,6 +2255,7 @@
         if (clLabel) clLabel.textContent = this.isEn() ? 'Myanmar Time' : 'မြန်မာစံတော်ချိန်';
         const colLabel = document.getElementById('sidebar-collapse-label');
         if (colLabel) colLabel.textContent = this.isEn() ? 'Collapse Sidebar' : 'ဘေးကပ်မည်';
+        this.syncInstallButtons();
       },
 
       toggleSidebarCollapse() {
@@ -1789,12 +2263,17 @@
         const sb = document.getElementById('app-sidebar');
         const mainWrap = document.getElementById('app-main-wrap');
         const icon = document.getElementById('sidebar-collapse-icon');
+        const instBtn = document.getElementById('sidebar-install-btn');
         if (sb) {
           sb.classList.toggle('w-64', !this.sidebarCollapsed);
           sb.classList.toggle('w-20', this.sidebarCollapsed);
           sb.querySelectorAll('.sidebar-label').forEach(el => {
             el.classList.toggle('hidden', this.sidebarCollapsed);
           });
+        }
+        if (instBtn) {
+          instBtn.classList.toggle('justify-center', this.sidebarCollapsed);
+          instBtn.classList.toggle('justify-between', !this.sidebarCollapsed);
         }
         if (mainWrap) {
           mainWrap.classList.toggle('lg:ml-64', !this.sidebarCollapsed);
@@ -1848,6 +2327,9 @@
         const daysLabel = isEn ? (daysLeft + 'd left') : ('ကျန် ' + daysLeft + ' ရက်');
         const lessonsLabel = isEn ? ('Lessons ' + masteredLes + '/' + totalLes) : ('စာ ' + masteredLes + '/' + totalLes);
         const badgesLabel = isEn ? ('Badges ' + badges + '/' + TOTAL_BADGES) : ('တံဆိပ် ' + badges + '/' + TOTAL_BADGES);
+        const appPillLabel = this._isStandaloneApp
+          ? (isEn ? '✓ App' : '✓ App')
+          : (isEn ? '📲 Get App' : '📲 App ဒေါင်း');
 
         el.innerHTML = `
           <button type="button" onclick="app.switchTab('timer')" class="px-2.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 border border-emerald-500/25 tabular-nums hover:bg-emerald-500/25 transition">
@@ -1864,6 +2346,9 @@
           </button>
           <button type="button" onclick="app.openSaveCodeModal('save')" class="px-2.5 py-1.5 rounded-full bg-emerald-600/20 text-emerald-500 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-600/30 transition">
             🔑 Save Code
+          </button>
+          <button type="button" onclick="app.openInstallModal()" class="px-2.5 py-1.5 rounded-full bg-teal-600/25 text-teal-600 dark:text-teal-200 border border-teal-400/40 hover:bg-teal-600/35 transition">
+            ${appPillLabel}
           </button>
         `;
       },
@@ -3811,7 +4296,6 @@
           else if (this.timerPhase === 'break') st.textContent = isEn ? 'Resting (tap to pause)' : 'အနားယူနေသည် (နှိပ်၍ ရပ်)';
           else st.textContent = isEn ? 'Focusing (tap to pause)' : 'စာကျက်နေသည် (နှိပ်၍ ရပ်)';
         }
-        // Live session start timestamp & elapsed study time pill
         const meta = document.getElementById('timer-session-meta');
         if (meta) {
           const showMeta = this.timerRunning && this.timerPhase === 'focus' && this._sessionStartedAt;
@@ -3952,7 +4436,6 @@
         const track = tracks.find(t => t.id === trackId);
         if (!track) return;
 
-        // Clicking the currently active track toggles play/pause
         if (audio.customTrackId === trackId && audio.customAudio && audio.customAudio.src) {
           this.toggleCustomSongPlay();
           return;
@@ -4353,7 +4836,6 @@
         const tk = todayKey();
         const tmr = todayKey(1);
 
-        // Filter by view mode date first
         const dateScoped = this.state.lessonsLog.filter(l => {
           if (this.lessonViewMode === 'today') return l.date === tk;
           if (this.lessonViewMode === 'tomorrow') return l.date === tmr;
@@ -4361,7 +4843,6 @@
           return true;
         });
 
-        // Update subject count chips
         const subChipWrap = document.getElementById('lesson-sub-chips');
         if (subChipWrap) {
           const allChips = ['All', ...this.state.subjects.map(s => s.name)];
@@ -4709,7 +5190,6 @@
         const note = String(document.getElementById('lf-note')?.value || '').trim();
         if (!title) return;
 
-        // Store picked attachments in IndexedDB
         const newMeta = [];
         for (const file of this.pendingModalFiles) {
           const fid = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
@@ -5230,7 +5710,6 @@
         const totalFilteredSec = filtered.reduce((acc, s) => acc + (Number(s.seconds) || 0), 0);
         const shortCount = (this.state.sessions || []).filter(s => (Number(s.seconds) || 0) < 10).length;
 
-        // Date filter chips
         const dateChipCls = (mode) => this.sessionDateFilter === mode
           ? 'bg-emerald-600 text-white border-emerald-400 shadow'
           : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100';
@@ -5244,7 +5723,6 @@
             + '</div>'
           : '';
 
-        // Subject filter chips
         const subChipCls = (val) => this.sessionSubFilter === val
           ? 'bg-teal-600 text-white border-teal-400 shadow'
           : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100';
@@ -5256,7 +5734,6 @@
           )
         ].join('');
 
-        // Pick a date for the 24-hour visual day timeline strip
         const barDate = this.sessionDateFilter === 'yesterday'
           ? yk
           : (this.sessionDateFilter === 'date' ? this.sessionSelectedDate : tk);
@@ -5264,7 +5741,6 @@
           .filter(s => s.date === barDate)
           .sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
 
-        // Summary stats for currently displayed filtered set (or barDate if viewing specific day)
         const statList = this.sessionDateFilter === 'all' ? daySessions : filtered;
         const firstStartTs = statList.length ? Math.min(...statList.map(s => s.startedAt || s.endedAt)) : null;
         const lastEndTs = statList.length ? Math.max(...statList.map(s => s.endedAt || s.startedAt)) : null;
@@ -5793,7 +6269,6 @@
           csvCell(formatHHMMSS(l.targetSeconds)),
           csvCell(l.note)
         ].join(','));
-        // Prepend UTF-8 BOM so Myanmar Unicode renders cleanly in Excel
         const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a');
@@ -5834,6 +6309,10 @@
         const backupSummaryText = isEn
           ? (this.state.lessonsLog.length + ' lessons • ' + filesCount + ' files/images • ' + tracksCount + ' songs • Last Backup: ' + fmtMmtDateTime(this.state.lastBackupAt, true) + ' • Last Save Code: ' + fmtMmtDateTime(this.state.lastSaveCodeAt, true))
           : ('သင်ခန်းစာ ' + this.state.lessonsLog.length + ' ခု • ဖိုင်/ပုံ ' + filesCount + ' ခု • သီချင်း ' + tracksCount + ' ပုဒ် • နောက်ဆုံး Backup: ' + fmtMmtDateTime(this.state.lastBackupAt, false) + ' • နောက်ဆုံး Save Code: ' + fmtMmtDateTime(this.state.lastSaveCodeAt, false));
+
+        const nativeInstallSettingsBtn = (this._deferredInstallPrompt && !this._isStandaloneApp)
+          ? '<button type="button" onclick="app.triggerNativeInstall()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow hover:opacity-90">⚡ ' + (isEn ? 'Install App Now' : 'ယခု App သွင်းမည်') + '</button>'
+          : '';
 
         return `
           <div class="max-w-2xl mx-auto space-y-5">
@@ -5954,6 +6433,19 @@
                 <input id="new-sub-color" type="color" value="#14b8a6" class="w-10 h-9 rounded-xl border border-emerald-500/25 bg-transparent cursor-pointer">
                 <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow hover:opacity-90">+ ${isEn ? 'Add' : 'ထည့်မည်'}</button>
               </form>
+            </div>
+
+            <div class="glass rounded-3xl p-5 space-y-4 text-xs border border-teal-500/30">
+              <div>
+                <h3 class="font-bold text-base">📲 ${isEn ? 'Download & Install App (Laptop & Phone)' : 'App ဒေါင်းလုဒ် နှင့် သွင်းယူရန် (Laptop နှင့် ဖုန်း)'}</h3>
+                <p class="opacity-75 mt-1 leading-relaxed">${isEn ? 'Download Study Sanctuary Pro as an offline .html app file or install it directly on Windows, Mac, Android, and iPhone/iPad.' : 'Study Sanctuary Pro ကို Offline .html ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်နိုင်သလို Windows၊ Mac၊ Android နှင့် iPhone/iPad တွင် App အဖြစ် သွင်းယူသုံးစွဲနိုင်ပါသည်။'}</p>
+              </div>
+              <div class="flex flex-wrap gap-2 font-bold">
+                ${nativeInstallSettingsBtn}
+                <button type="button" onclick="app.downloadAppHtmlFile(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white shadow hover:opacity-90">⬇ ${isEn ? 'Download App (.html)' : 'App (.html) ဒေါင်းမည်'}</button>
+                <button type="button" onclick="app.openInstallModal('laptop')" class="px-3.5 py-2.5 rounded-xl glass border border-emerald-500/30 hover:bg-emerald-500/15">💻 ${isEn ? 'Laptop Guide' : 'Laptop နည်းလမ်း'}</button>
+                <button type="button" onclick="app.openInstallModal('phone')" class="px-3.5 py-2.5 rounded-xl glass border border-teal-500/30 hover:bg-teal-500/15">📱 ${isEn ? 'Phone Guide' : 'ဖုန်း နည်းလမ်း'}</button>
+              </div>
             </div>
 
             <div class="glass rounded-3xl p-5 space-y-4 text-xs">
@@ -6251,7 +6743,6 @@
         const rawState = (payload.state && typeof payload.state === 'object') ? payload.state : payload;
         const nextState = normalizeState(rawState);
 
-        // Stop any running timer/audio cleanly before swapping state
         if (this.timerRunning) this.pauseTimer();
         audio.stopCustom(true);
 
@@ -6383,6 +6874,22 @@
       }
     };
 
+    // Listen for native PWA install prompt (Chrome / Edge on Laptop & Android)
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      app._deferredInstallPrompt = e;
+      app.syncInstallButtons();
+      if (app.tab === 'settings') app.switchTab('settings');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      app._deferredInstallPrompt = null;
+      app._isStandaloneApp = true;
+      app.syncInstallButtons();
+      app.syncStatusPills();
+      app.toast(app.isEn() ? 'App installed successfully!' : 'App သွင်းယူပြီးပါပြီ!');
+    });
+
     // Persist any unlogged focus seconds when leaving or refreshing the tab
     window.addEventListener('beforeunload', () => {
       try {
@@ -6402,3 +6909,4 @@
   </script>
 </body>
 </html>
+```
