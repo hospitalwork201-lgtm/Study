@@ -1,18 +1,12 @@
+```html
 <!DOCTYPE html>
 <html lang="my" class="dark">
 <head>
   <meta charset="UTF-8" />
   <title>Study TRT</title>
-  <!-- Mobile & Desktop Installable App (PWA) Meta Tags -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <link rel="manifest" href="./manifest.json" id="app-manifest-link" />
   <meta id="meta-theme-color" name="theme-color" content="#0a241b" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Study TRT" />
   <link id="app-favicon" rel="icon" type="image/png" href="" />
-  <link id="app-apple-icon" rel="apple-touch-icon" href="./icon-192.png" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -79,7 +73,7 @@
       pointer-events: none;
     }
 
-    /* Sidebar custom background / wallpaper panel */
+    /* Fixed Sidebar custom background / wallpaper panel */
     #app-sidebar {
       position: fixed;
       top: 0;
@@ -155,34 +149,25 @@
       animation: slideUp 0.2s ease-out forwards;
     }
 
+    /* Fullscreen focus overlay pulse */
+    @keyframes gentlePulse {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .zen-pulse {
+      animation: gentlePulse 3s ease-in-out infinite;
+    }
+
+    #zen-focus-overlay {
+      background: var(--bg-color);
+      color: var(--text-color);
+    }
+
     /* Keep tabular numbers locked cleanly */
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
   </style>
-  <!-- Lightweight safety CSS if launched offline before Tailwind CDN was cached -->
-  <script>
-    window.addEventListener('DOMContentLoaded', function () {
-      if (typeof window.tailwind === 'undefined') {
-        var st = document.createElement('style');
-        st.id = 'offline-fallback-css';
-        st.textContent = [
-          '*, *::before, *::after { box-sizing: border-box; }',
-          'body { color: var(--text-color); background: var(--bg-color); font-size: 14px; line-height: 1.45; }',
-          'button, input, select, textarea { font: inherit; color: inherit; }',
-          'button { cursor: pointer; background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.35); border-radius: 12px; padding: 8px 12px; }',
-          'input, select, textarea { background: rgba(0,0,0,0.35); border: 1px solid rgba(16,185,129,0.3); border-radius: 10px; padding: 8px 10px; width: 100%; }',
-          '.hidden { display: none !important; }',
-          '.glass { border-radius: 18px; padding: 14px; margin-bottom: 12px; }',
-          '#app-sidebar { width: 220px; padding: 14px; overflow-y: auto; }',
-          '#app-main-wrap { margin-left: 230px; padding: 14px; }',
-          '#mobile-bottom-nav { display: none; }',
-          '@media (max-width: 900px) { #app-sidebar { transform: translateX(-100%); } #app-main-wrap { margin-left: 0; } #mobile-bottom-nav { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; bottom: 0; left: 0; right: 0; background: #0a241b; padding: 6px; gap: 4px; } }'
-        ].join('\n');
-        document.head.appendChild(st);
-      }
-    });
-  </script>
 </head>
 <body class="antialiased selection:bg-emerald-500/30">
   <!-- Background colour/wallpaper layer -->
@@ -194,7 +179,7 @@
     <!-- Mobile Sidebar Backdrop -->
     <div id="mobile-sidebar-backdrop" onclick="app.closeMobileSidebar()" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden"></div>
 
-    <!-- Desktop & Mobile Sidebar (Theme colour/image applied here) -->
+    <!-- Desktop & Mobile Fixed Sidebar (Theme colour/image applied here) -->
     <aside id="app-sidebar" class="fixed top-0 bottom-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 flex flex-col justify-between p-4 shrink-0 overflow-y-auto overscroll-contain">
       <div class="space-y-5">
         <!-- Brand Logo Row -->
@@ -205,7 +190,7 @@
             </div>
             <div class="sidebar-label min-w-0">
               <h1 class="text-sm font-extrabold tracking-tight truncate">Study TRT</h1>
-              <p class="text-[10px] opacity-65 font-semibold truncate">by Thu Ra Tun • v2.0.0</p>
+              <p class="text-[10px] opacity-65 font-semibold truncate">by Thu Ra Tun</p>
             </div>
           </button>
           <button type="button" onclick="app.closeMobileSidebar()" class="lg:hidden p-2 rounded-xl hover:bg-white/10 text-sm" aria-label="Close menu">✕</button>
@@ -215,15 +200,8 @@
         <nav id="sidebar-nav" class="space-y-1.5" aria-label="Main navigation"></nav>
       </div>
 
-      <!-- Sidebar Footer: App Download + Myanmar Clock + Collapse -->
+      <!-- Sidebar Footer: Myanmar Clock & Collapse -->
       <div class="space-y-2.5 pt-4 border-t border-emerald-500/15 mt-4">
-        <button type="button" id="sidebar-install-btn" onclick="app.openInstallModal()" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600/25 to-teal-600/25 hover:from-emerald-600/40 hover:to-teal-600/40 border border-emerald-500/35 text-xs font-bold text-emerald-500 dark:text-emerald-300 transition">
-          <span class="flex items-center gap-2 min-w-0">
-            <span class="shrink-0 text-sm">📲</span>
-            <span id="sidebar-install-label" class="sidebar-label truncate">App ဒေါင်းမည်</span>
-          </span>
-          <span id="sidebar-install-badge" class="sidebar-label text-[11px] shrink-0">⬇</span>
-        </button>
         <div class="rounded-2xl px-3 py-2.5 bg-black/20 border border-emerald-500/15 flex items-center justify-between gap-2 text-xs">
           <span id="sidebar-clock-label" class="sidebar-label text-[11px] opacity-75 truncate">မြန်မာစံတော်ချိန်</span>
           <span id="sidebar-clock" class="font-bold text-emerald-400 tabular-nums shrink-0">--:--:--</span>
@@ -258,23 +236,11 @@
             </div>
           </div>
 
-          <!-- Header Status Pills (includes Live Online/Offline status) -->
+          <!-- Header Status Pills -->
           <div id="header-pills" class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] font-bold"></div>
         </div>
 
-        <!-- App Update Available Banner (only shown when Online update is downloaded & waiting) -->
-        <div id="app-update-banner" class="hidden mt-2 glass rounded-2xl px-4 py-2.5 border border-sky-400/50 bg-sky-600/20 flex flex-wrap items-center justify-between gap-2 text-xs shadow-lg">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-base shrink-0">🔄</span>
-            <span id="app-update-text" class="font-bold truncate">Update အသစ် ရရှိပါပြီ!</span>
-          </div>
-          <div class="flex items-center gap-2 shrink-0 font-bold">
-            <button type="button" id="app-update-now-btn" onclick="app.applyAppUpdateNow()" class="px-3.5 py-1.5 rounded-xl bg-sky-500 text-white shadow hover:opacity-90 transition">Update လုပ်မည်</button>
-            <button type="button" onclick="app.dismissUpdateBanner()" class="px-2.5 py-1.5 rounded-xl bg-black/20 hover:bg-black/30 transition">✕</button>
-          </div>
-        </div>
-
-        <!-- Live Studying Banner (visible when timer is running) -->
+        <!-- Live Studying Banner (visible when timer is running on another tab) -->
         <div id="live-study-banner" class="hidden mt-2 glass rounded-2xl px-4 py-2 border border-emerald-500/40 bg-emerald-600/20 flex items-center justify-between gap-3 text-xs">
           <button type="button" onclick="app.switchTab('timer')" class="flex items-center gap-2 min-w-0 text-left">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
@@ -320,6 +286,44 @@
     <button type="button" onclick="app.closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white font-bold hover:bg-white/25">✕</button>
   </div>
 
+  <!-- Distraction-Free Fullscreen Focus Mode Overlay -->
+  <div id="zen-focus-overlay" class="fixed inset-0 z-[65] hidden flex-col items-center justify-between p-6 sm:p-10 text-center">
+    <div class="w-full max-w-2xl flex items-center justify-between gap-3 text-xs font-bold">
+      <span id="zen-mode-label" class="px-3.5 py-1.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 truncate">🎯 Focus</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="zen-now-clock" class="px-3 py-1.5 rounded-full bg-black/20 opacity-80 tabular-nums">--:--:--</span>
+        <button type="button" onclick="app.toggleZenFocus(false)" class="px-3.5 py-1.5 rounded-full glass hover:bg-white/10">✕ Exit</button>
+      </div>
+    </div>
+
+    <div class="flex flex-col items-center gap-6 my-auto">
+      <p id="zen-session-note" class="text-sm sm:text-base opacity-80 font-semibold max-w-lg min-h-[1.5rem]"></p>
+      <button type="button" onclick="app.toggleTimerPause()" class="relative w-72 h-72 sm:w-80 sm:h-80 rounded-full flex items-center justify-center focus:outline-none">
+        <svg class="w-full h-full -rotate-90 drop-shadow-2xl" viewBox="0 0 256 256" aria-hidden="true">
+          <circle cx="128" cy="128" r="112" fill="none" stroke="rgba(16,185,129,0.16)" stroke-width="12"></circle>
+          <circle id="zen-ring-arc" cx="128" cy="128" r="112" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="703.72" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.35s linear;"></circle>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6">
+          <span id="zen-timer-display" class="text-5xl sm:text-6xl font-extrabold tabular-nums tracking-tight text-emerald-400">06:00:00</span>
+          <span id="zen-status-text" class="text-xs opacity-75 font-semibold zen-pulse">နှိပ်၍ စတင် / ဆက်လုပ်မည်</span>
+        </div>
+      </button>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs font-bold">
+        <button type="button" id="zen-play-btn" onclick="app.toggleTimerPause()" class="px-7 py-3 rounded-2xl bg-emerald-600 text-white shadow-lg hover:opacity-90">▶ Start</button>
+        <button type="button" onclick="app.completeTimerSession()" class="px-5 py-3 rounded-2xl bg-teal-600 text-white shadow hover:opacity-90">✓ Complete</button>
+      </div>
+    </div>
+
+    <div class="w-full max-w-2xl flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold opacity-85">
+      <button type="button" data-ambient-btn="rain" onclick="audio.toggle('rain')" class="px-3 py-1.5 rounded-full glass hover:bg-emerald-500/20" title="Rain">🌧</button>
+      <button type="button" data-ambient-btn="white" onclick="audio.toggle('white')" class="px-3 py-1.5 rounded-full glass hover:bg-emerald-500/20" title="White Noise">🌬</button>
+      <button type="button" data-ambient-btn="flute" onclick="audio.toggle('flute')" class="px-3 py-1.5 rounded-full glass hover:bg-emerald-500/20" title="Flute">🪈</button>
+      <button type="button" data-ambient-btn="ocean" onclick="audio.toggle('ocean')" class="px-3 py-1.5 rounded-full glass hover:bg-emerald-500/20" title="Ocean">🌊</button>
+      <button type="button" data-ambient-btn="fireplace" onclick="audio.toggle('fireplace')" class="px-3 py-1.5 rounded-full glass hover:bg-emerald-500/20" title="Fireplace">🔥</button>
+      <button type="button" onclick="app.toggleCustomSongPlay()" class="px-3 py-1.5 rounded-full bg-teal-600/30 border border-teal-500/40 hover:bg-teal-600/45">🎵 Play / Pause</button>
+    </div>
+  </div>
+
   <!-- Toast Notification Stack -->
   <div id="toast-root" class="fixed bottom-20 lg:bottom-6 right-4 z-[80] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
@@ -328,13 +332,12 @@
 
   <script>
     /* =====================================================================
-       STUDY TRT v2.0.0 — OFFLINE-FIRST APPLICATION WITH SAFE ONLINE UPDATES
+       STUDY TRT — Original Layout & Data Schema (Clean Edition)
        Storage keys preserved:
          localStorage: study_sanctuary_pro_clean_v5
-         IndexedDB:    study_sanctuary_files_v1 (store: files)
+         IndexedDB:    study_sanctuary_files_v1 (store: files, keyPath: id)
        ===================================================================== */
 
-    const APP_VERSION = '2.0.0';
     const STORAGE_KEY = 'study_sanctuary_pro_clean_v5';
     const IDB_NAME = 'study_sanctuary_files_v1';
     const IDB_STORE = 'files';
@@ -830,198 +833,17 @@
       }
     };
 
-    // ---------- Native Offline-First PWA & Safe Online Updater Layer ----------
+    // ---------- Lightweight Device Helpers (Wake Lock, Notifications, Media Keys) ----------
     const AppNative = {
       wakeLock: null,
-      swReg: null,
-      _reloading: false,
-      _listenersBound: false,
-
-      isStandalone() {
-        return !!(
-          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-          window.navigator.standalone === true
-        );
-      },
 
       isOnline() {
         return navigator.onLine !== false;
       },
 
-      isHttpOrigin() {
-        return location.protocol === 'https:' || location.protocol === 'http:';
-      },
-
-      async sendSwMessage(msg, timeoutMs = 8000) {
-        if (!('serviceWorker' in navigator)) return null;
-        try {
-          const reg = this.swReg || await navigator.serviceWorker.getRegistration();
-          const worker = (reg && reg.active) || navigator.serviceWorker.controller || (reg && reg.waiting) || null;
-          if (!worker) return null;
-          return await new Promise((resolve) => {
-            const ch = new MessageChannel();
-            const timer = setTimeout(() => resolve(null), timeoutMs);
-            ch.port1.onmessage = (ev) => {
-              clearTimeout(timer);
-              resolve(ev.data || null);
-            };
-            try {
-              worker.postMessage(msg, [ch.port2]);
-            } catch (err) {
-              clearTimeout(timer);
-              resolve(null);
-            }
-          });
-        } catch (e) {
-          return null;
-        }
-      },
-
-      registerSW(onUpdateReady) {
-        if (!('serviceWorker' in navigator) || !this.isHttpOrigin()) return;
-
-        if (!this._listenersBound) {
-          this._listenersBound = true;
-
-          // Reload safely when a new waiting SW finishes taking over (only after user/auto-update approves)
-          navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (this._reloading) return;
-            if (app._pendingSwActivation) {
-              this._reloading = true;
-              app._pendingSwActivation = false;
-              try {
-                if (app.timerRunning) app.flushSessionLog();
-                app.save();
-              } catch (e) {}
-              window.location.reload();
-            }
-          });
-
-          // Messages sent from sw.js (e.g. background index.html update detected while online)
-          navigator.serviceWorker.addEventListener('message', (event) => {
-            const data = event.data || {};
-            if (data.type === 'CODE_UPDATED') {
-              if (typeof onUpdateReady === 'function') onUpdateReady('code', data.version || '');
-            }
-          });
-        }
-
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-          this.swReg = reg;
-
-          // Waiting SW already ready from an earlier visit
-          if (reg.waiting && navigator.serviceWorker.controller) {
-            if (typeof onUpdateReady === 'function') onUpdateReady('sw', '');
-          }
-
-          reg.addEventListener('updatefound', () => {
-            const newWorker = reg.installing;
-            if (!newWorker) return;
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                if (typeof onUpdateReady === 'function') onUpdateReady('sw', '');
-              }
-            });
-          });
-
-          // Silently check for updated code shortly after startup if online
-          if (this.isOnline()) {
-            setTimeout(() => {
-              reg.update().catch(() => {});
-              this.sendSwMessage({ type: 'CHECK_CODE_UPDATE' }, 9000).then((res) => {
-                if (res && res.status === 'updated' && typeof onUpdateReady === 'function') {
-                  onUpdateReady('code', res.version || '');
-                }
-              });
-            }, 3500);
-          }
-        }).catch((err) => {
-          console.warn('SW register skipped:', err && err.message ? err.message : err);
-        });
-      },
-
-      async checkForUpdates() {
-        if (!this.isHttpOrigin()) return { status: 'local_file' };
-        if (!this.isOnline()) return { status: 'offline' };
-        if (!('serviceWorker' in navigator)) return { status: 'unsupported' };
-        try {
-          const reg = this.swReg || await navigator.serviceWorker.getRegistration();
-          if (reg) {
-            await reg.update().catch(() => {});
-            if (reg.waiting && navigator.serviceWorker.controller) {
-              return { status: 'sw_waiting' };
-            }
-          }
-          const res = await this.sendSwMessage({ type: 'CHECK_CODE_UPDATE' }, 10000);
-          if (res && res.status === 'updated') return { status: 'updated', version: res.version || '' };
-          if (res && res.status === 'offline') return { status: 'offline' };
-          return { status: 'up_to_date', version: (res && res.version) || APP_VERSION };
-        } catch (e) {
-          return { status: 'offline' };
-        }
-      },
-
-      async warmOfflineCache() {
-        if (!this.isHttpOrigin() || !this.isOnline()) return { ok: false, reason: 'offline' };
-        const res = await this.sendSwMessage({ type: 'WARM_CACHE' }, 20000);
-        if (res && res.ok) return res;
-        // Fallback direct caching if SW controller isn't active yet
-        if (typeof caches !== 'undefined') {
-          try {
-            const core = await caches.open('study-trt-core-v' + APP_VERSION);
-            const urls = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-            let cnt = 0;
-            for (const u of urls) {
-              try {
-                const r = await fetch(new Request(u, { cache: 'reload' }));
-                if (r && r.ok) { await core.put(u, r); cnt++; }
-              } catch (e) {}
-            }
-            return { ok: cnt > 0, count: cnt };
-          } catch (e) {}
-        }
-        return { ok: false, reason: 'error' };
-      },
-
-      async applyWaitingUpdate() {
-        if (this.swReg && this.swReg.waiting) {
-          this.swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
-          return true;
-        }
-        return false;
-      },
-
-      async getOfflineCacheCount() {
-        if (typeof caches === 'undefined') return 0;
-        try {
-          const keys = await caches.keys();
-          let total = 0;
-          for (const k of keys) {
-            if (!k.startsWith('study-trt-')) continue;
-            const c = await caches.open(k);
-            const list = await c.keys();
-            total += list.length;
-          }
-          return total;
-        } catch (e) {
-          return 0;
-        }
-      },
-
       async requestPersistentStorage() {
         if (navigator.storage && navigator.storage.persist) {
-          try {
-            return await navigator.storage.persist();
-          } catch (e) {
-            return false;
-          }
-        }
-        return false;
-      },
-
-      async isStoragePersisted() {
-        if (navigator.storage && navigator.storage.persisted) {
-          try { return await navigator.storage.persisted(); } catch (e) {}
+          try { return await navigator.storage.persist(); } catch (e) { return false; }
         }
         return false;
       },
@@ -1051,55 +873,38 @@
             await this.wakeLock.release();
             this.wakeLock = null;
           }
-        } catch (e) {
-          console.warn('Wake lock error:', e && e.message ? e.message : e);
-        }
+        } catch (e) {}
       },
 
       async requestNotifyPermission() {
         if (!('Notification' in window)) return 'unsupported';
         if (Notification.permission === 'granted') return 'granted';
-        try {
-          return await Notification.requestPermission();
-        } catch (e) {
-          return 'denied';
-        }
+        try { return await Notification.requestPermission(); } catch (e) { return 'denied'; }
       },
 
       async notify(title, body) {
         if (!('Notification' in window) || Notification.permission !== 'granted') return;
-        const iconUrl = generateAppIconDataUrl(192) || './icon-192.png';
+        const iconUrl = generateAppIconDataUrl(192);
         const opts = { body, icon: iconUrl, badge: iconUrl, vibrate: [200, 100, 200] };
         try {
-          const reg = await navigator.serviceWorker?.getRegistration();
-          if (reg && reg.showNotification) {
-            await reg.showNotification(title, opts);
-          } else {
-            new Notification(title, opts);
-          }
-        } catch (e) {
-          console.warn('Notification error:', e && e.message ? e.message : e);
-        }
+          new Notification(title, opts);
+        } catch (e) {}
       },
 
       updateMediaSession({ title, artist = 'Study TRT', onPlay, onPause, onPrev, onNext }) {
         if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
         try {
-          const iconUrl = generateAppIconDataUrl(192) || './icon-192.png';
+          const iconUrl = generateAppIconDataUrl(192);
           navigator.mediaSession.metadata = new MediaMetadata({
             title: title || 'Custom Study Track',
             artist,
-            artwork: [{ src: iconUrl, sizes: '192x192', type: 'image/png' }]
+            artwork: iconUrl ? [{ src: iconUrl, sizes: '192x192', type: 'image/png' }] : []
           });
           if (onPlay) navigator.mediaSession.setActionHandler('play', onPlay);
           if (onPause) navigator.mediaSession.setActionHandler('pause', onPause);
           if (onPrev) navigator.mediaSession.setActionHandler('previoustrack', onPrev);
           if (onNext) navigator.mediaSession.setActionHandler('nexttrack', onNext);
         } catch (e) {}
-      },
-
-      generateIconDataUrl(size = 192) {
-        return generateAppIconDataUrl(size);
       }
     };
 
@@ -1469,11 +1274,12 @@
         pomodoroEnabled: false,
         tickEnabled: false,
         wakeLockEnabled: true,
-        autoApplyUpdate: false,
+        backupRemindersEnabled: true,
         subjects: defaultSubjects(),
         lessonsLog: [],
         sessions: [],
         dailySecondsHistory: {},
+        pomodoroRoundsHistory: {},
         customTracks: [],
         lastActiveDate: tk,
         rolloverSeconds: 0,
@@ -1514,6 +1320,13 @@
       if (src.dailySecondsHistory && typeof src.dailySecondsHistory === 'object') {
         for (const [k, v] of Object.entries(src.dailySecondsHistory)) {
           hist[k] = Math.max(hist[k] || 0, Math.round(Number(v) || 0));
+        }
+      }
+
+      const pomoHist = {};
+      if (src.pomodoroRoundsHistory && typeof src.pomodoroRoundsHistory === 'object') {
+        for (const [k, v] of Object.entries(src.pomodoroRoundsHistory)) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(k)) pomoHist[k] = Math.max(0, Math.round(Number(v) || 0));
         }
       }
 
@@ -1646,11 +1459,12 @@
         pomodoroEnabled: !!src.pomodoroEnabled,
         tickEnabled: !!src.tickEnabled,
         wakeLockEnabled: src.wakeLockEnabled !== false,
-        autoApplyUpdate: !!src.autoApplyUpdate,
+        backupRemindersEnabled: src.backupRemindersEnabled !== false,
         subjects,
         lessonsLog,
         sessions,
         dailySecondsHistory: hist,
+        pomodoroRoundsHistory: pomoHist,
         customTracks,
         lastActiveDate: /^\d{4}-\d{2}-\d{2}$/.test(String(src.lastActiveDate || '')) ? String(src.lastActiveDate) : tk,
         rolloverSeconds: Math.max(0, Number(src.rolloverSeconds) || 0),
@@ -1671,32 +1485,11 @@
       state: defaultState(),
       tab: 'dashboard',
       sidebarCollapsed: false,
-
-      // App Download / Offline-First PWA / Update state
-      _deferredInstallPrompt: null,
-      _isStandaloneApp: false,
-      _installGuideTab: 'laptop',
       _appIcon192: '',
-      _appIcon512: '',
-      _updateReadyKind: null, // 'sw' | 'code' | null
-      _updateReadyVersion: '',
-      _updateDismissed: false,
-      _pendingSwActivation: false,
-      _lastUpdateCheckAt: 0,
-      _pwaStatus: {
-        checked: false,
-        isHttp: true,
-        isHttps: false,
-        isOnline: true,
-        isInAppBrowser: false,
-        manifest: false,
-        sw: false,
-        icon192: false,
-        icon512: false,
-        cacheCount: 0,
-        persisted: false,
-        storageEst: null
-      },
+      _zenMode: false,
+      _sessionDraftNote: '',
+      _musicSleepUntil: null,
+      _musicSleepMinutes: 0,
 
       // Dashboard filters
       dashSubFilter: 'All',
@@ -1713,6 +1506,7 @@
       lessonViewMode: 'all',
       lessonSubFilter: 'All',
       lessonPeriodFilter: 'all',
+      lessonStatusFilter: 'all',
       lessonSearch: '',
       lessonSelectedDate: todayKey(),
       lessonCalYear: new Date().getFullYear(),
@@ -1727,6 +1521,7 @@
       // Analytics filters
       analyticsSubFilter: 'All',
       analyticsSearch: '',
+      analyticsChartDays: 7,
       sessionDateFilter: 'all',
       sessionSelectedDate: todayKey(),
       sessionSubFilter: 'All',
@@ -1798,16 +1593,11 @@
         this.lessonCalMonth = m - 1;
         this.activeSubjectName = this.state.subjects[0]?.name || 'Myanmar';
 
-        const plat = this.detectPlatformInfo();
-        this._installGuideTab = plat.isMobile ? 'phone' : 'laptop';
-        this._isStandaloneApp = AppNative.isStandalone();
-
         audio.setVol(this.state.soundVolume);
         this.checkDayRollover();
         this.resetTimerDurationToCurrentMode();
         this.applyTheme();
-        this.setupPWA();
-        AppNative.registerSW((kind, version) => this.onAppUpdateReady(kind, version));
+        this.setupFavicon();
         AppNative.requestPersistentStorage();
         this.renderNav();
         this.syncHeaderProfile();
@@ -1816,405 +1606,36 @@
         this.switchTab('dashboard');
       },
 
-      // ---------- Online Update & Offline Status Handlers ----------
+      setupFavicon() {
+        this._appIcon192 = generateAppIconDataUrl(192);
+        const fav = document.getElementById('app-favicon');
+        if (fav && this._appIcon192) fav.href = this._appIcon192;
+      },
+
       onNetworkStatusChange(isOnline) {
         const isEn = this.isEn();
         this.syncStatusPills();
-        if (this.tab === 'settings' || !document.getElementById('modal-root')?.classList.contains('hidden')) {
-          this.checkPwaReadiness();
-        }
-        if (isOnline) {
-          this.toast(isEn ? 'Back online — checking for updates...' : 'Online ပြန်ဖြစ်ပါပြီ — Update အသစ် စစ်နေသည်...');
-          this.checkForAppUpdate(false);
-        } else {
-          this.toast(
-            isEn ? 'Offline mode — Study TRT works fully from local cache.' : 'Offline Mode — စက်ထဲကနေ အပြည့်အစုံ ဆက်သုံးနိုင်ပါသည်။',
-            'warn'
-          );
-        }
-      },
-
-      onAppUpdateReady(kind, version = '') {
-        this._updateReadyKind = kind || 'code';
-        this._updateReadyVersion = version || APP_VERSION;
-        this._updateDismissed = false;
-
-        // If user opted in to auto-apply updates AND no timer is running, update seamlessly
-        if (this.state.autoApplyUpdate && !this.timerRunning && AppNative.isOnline()) {
-          this.toast(this.isEn() ? 'New update downloaded — reloading...' : 'Update အသစ် ဝင်လာပါပြီ — ပြန်ဖွင့်နေသည်...');
-          setTimeout(() => this.applyAppUpdateNow(), 900);
-          return;
-        }
-        this.syncUpdateBanner();
         this.toast(
-          this.isEn()
-            ? 'New Study TRT update ready! Tap Update to apply.'
-            : 'Study TRT Update အသစ် ရောက်နေပါပြီ! Update နှိပ်ပြီး သုံးနိုင်ပါပြီ။'
+          isOnline
+            ? (isEn ? 'Back online.' : 'Online ပြန်ဖြစ်ပါပြီ။')
+            : (isEn ? 'Offline — all local data remains available.' : 'Offline Mode — စက်ထဲကနေ အပြည့်အစုံ ဆက်သုံးနိုင်ပါသည်။'),
+          isOnline ? 'ok' : 'warn'
         );
-      },
-
-      syncUpdateBanner() {
-        const banner = document.getElementById('app-update-banner');
-        const txt = document.getElementById('app-update-text');
-        const btn = document.getElementById('app-update-now-btn');
-        if (!banner || !txt || !btn) return;
-        const isEn = this.isEn();
-        const show = !!this._updateReadyKind && !this._updateDismissed;
-        banner.classList.toggle('hidden', !show);
-        if (!show) return;
-        txt.textContent = isEn
-          ? 'New app update downloaded! Refresh to apply latest code (data stays safe).'
-          : 'Code Update အသစ် ဒေါင်းပြီးပါပြီ! ပြန်ဖွင့်ပြီး သုံးနိုင်ပါပြီ (ဒေတာ မပျောက်ပါ)။';
-        btn.textContent = isEn ? 'Update Now' : 'Update လုပ်မည်';
-      },
-
-      dismissUpdateBanner() {
-        this._updateDismissed = true;
-        this.syncUpdateBanner();
-      },
-
-      async applyAppUpdateNow() {
-        try {
-          if (this.timerRunning) this.flushSessionLog();
-          this.save();
-        } catch (e) {}
-        if (this._updateReadyKind === 'sw' && AppNative.swReg && AppNative.swReg.waiting) {
-          this._pendingSwActivation = true;
-          const sent = await AppNative.applyWaitingUpdate();
-          if (sent) {
-            setTimeout(() => window.location.reload(), 1200);
-            return;
-          }
-        }
-        window.location.reload();
-      },
-
-      async checkForAppUpdate(showUserToast = true) {
-        const isEn = this.isEn();
-        if (!AppNative.isHttpOrigin()) {
-          if (showUserToast) {
-            this.toast(isEn ? 'Standalone offline .html file does not auto-update.' : 'Standalone .html ဖိုင်သည် အလိုအလျောက် Update မစစ်နိုင်ပါ။', 'warn');
-          }
-          return;
-        }
-        if (!AppNative.isOnline()) {
-          if (showUserToast) {
-            this.toast(isEn ? 'You are offline. Updates run only when online.' : 'လက်ရှိ Offline ဖြစ်နေပါသည်။ Online ဖြစ်မှ Update စစ်နိုင်ပါမည်။', 'warn');
-          }
-          return;
-        }
-        this._lastUpdateCheckAt = Date.now();
-        if (showUserToast) {
-          this.toast(isEn ? 'Checking for updates...' : 'Update အသစ် စစ်ဆေးနေသည်...');
-        }
-        const res = await AppNative.checkForUpdates();
-        if (res.status === 'sw_waiting') {
-          this.onAppUpdateReady('sw', '');
-        } else if (res.status === 'updated') {
-          this.onAppUpdateReady('code', res.version || '');
-        } else if (res.status === 'offline') {
-          if (showUserToast) this.toast(isEn ? 'Could not reach server (offline).' : 'Server ချိတ်ဆက်၍ မရပါ (Offline)။', 'warn');
-        } else {
-          if (showUserToast) {
-            this.toast(isEn ? `Up to date (v${APP_VERSION})!` : `နောက်ဆုံးဗားရှင်း (v${APP_VERSION}) ဖြစ်ပြီးသားပါ!`);
-          }
-        }
-        this.checkPwaReadiness();
-      },
-
-      async warmOfflineCacheNow() {
-        const isEn = this.isEn();
-        if (!AppNative.isHttpOrigin()) {
-          return this.toast(isEn ? 'Already running as a standalone offline file.' : 'Offline .html ဖိုင်အဖြစ် သုံးနေပြီးသားပါ။');
-        }
-        if (!AppNative.isOnline()) {
-          return this.toast(isEn ? 'Connect to internet first to cache app files.' : 'Offline အတွက် ဖိုင်များသိမ်းရန် အင်တာနက် အရင်ဖွင့်ပါ။', 'warn');
-        }
-        this.toast(isEn ? 'Saving app & styles for offline use...' : 'Offline သုံးရန် App နှင့် ဒီဇိုင်းဖိုင်များ သိမ်းနေသည်...');
-        const res = await AppNative.warmOfflineCache();
-        await this.checkPwaReadiness();
-        if (res && res.ok) {
-          this.toast(isEn ? 'Saved for offline use!' : 'Offline အသုံးပြုရန် အပြည့်အစုံ သိမ်းပြီးပါပြီ!');
-        } else {
-          this.toast(isEn ? 'Could not cache all files yet. Refresh once online.' : 'ဖိုင်အားလုံး မသိမ်းနိုင်သေးပါ။ Online ဖြစ်ချိန် Refresh တစ်ကြိမ်လုပ်ပါ။', 'warn');
-        }
-      },
-
-      toggleAutoApplyUpdate(checked) {
-        this.state.autoApplyUpdate = !!checked;
-        this.save();
-        this.toast(
-          this.isEn()
-            ? (checked ? 'Auto-update enabled (when timer is stopped)' : 'Manual update confirmation enabled')
-            : (checked ? 'Auto-update ဖွင့်ပြီးပါပြီ (Timer ရပ်ချိန်မှ)' : 'Update အတွက် အတည်ပြုမေးမြန်းမည်')
-        );
-      },
-
-      downloadAppIconPng(size = 512) {
-        const url = size === 192
-          ? (this._appIcon192 || generateAppIconDataUrl(192))
-          : (this._appIcon512 || generateAppIconDataUrl(512));
-        if (!url) return;
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = size === 192 ? 'icon-192.png' : 'icon-512.png';
-        a.click();
-        this.toast(this.isEn() ? `icon-${size}.png downloaded!` : `icon-${size}.png ဒေါင်းလုဒ်ပြီးပါပြီ!`);
-      },
-
-      downloadManifestJson() {
-        const manifest = {
-          id: './',
-          name: 'Study TRT',
-          short_name: 'Study TRT',
-          description: 'Study TRT — Offline-first bilingual study tracker, timer, lessons and notes app by Thu Ra Tun',
-          start_url: './',
-          scope: './',
-          display: 'standalone',
-          orientation: 'any',
-          prefer_related_applications: false,
-          background_color: this.state.bgColor || ORIGINAL_BG,
-          theme_color: this.state.syncColors ? (this.state.bgColor || ORIGINAL_BG) : (this.state.sidebarBgColor || ORIGINAL_SIDEBAR),
-          lang: this.state.language || 'my',
-          icons: [
-            { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/manifest+json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'manifest.json';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-        this.toast(this.isEn() ? 'manifest.json downloaded!' : 'manifest.json ဒေါင်းလုဒ်ပြီးပါပြီ!');
-      },
-
-      // Offline-First Service Worker (caches app + Tailwind/Fonts; updates safely only when online)
-      downloadServiceWorkerJs() {
-        const swLines = [
-          "/* Study TRT Offline-First Service Worker (v" + APP_VERSION + ") */",
-          "const APP_VERSION = '" + APP_VERSION + "';",
-          "const CACHE_NAME = 'study-trt-core-v' + APP_VERSION;",
-          "const RUNTIME_CACHE = 'study-trt-runtime-v' + APP_VERSION;",
-          "const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];",
-          "const EXTERNAL_ASSETS = [",
-          "  'https://cdn.tailwindcss.com',",
-          "  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap'",
-          "];",
-          "",
-          "function isValidAppHtml(text) {",
-          "  return !!(text && text.indexOf('id=\"app-sidebar\"') !== -1 && text.indexOf('</html>') !== -1);",
-          "}",
-          "",
-          "async function warmAllCaches() {",
-          "  const core = await caches.open(CACHE_NAME);",
-          "  let coreOk = 0;",
-          "  await Promise.allSettled(CORE_ASSETS.map(async function (url) {",
-          "    try {",
-          "      const res = await fetch(new Request(url, { cache: 'reload' }));",
-          "      if (res && res.ok) {",
-          "        if (url === './' || url === './index.html') {",
-          "          const t = await res.clone().text();",
-          "          if (!isValidAppHtml(t)) return;",
-          "        }",
-          "        await core.put(url, res);",
-          "        coreOk++;",
-          "      }",
-          "    } catch (e) {}",
-          "  }));",
-          "  const rt = await caches.open(RUNTIME_CACHE);",
-          "  let rtOk = 0;",
-          "  await Promise.allSettled(EXTERNAL_ASSETS.map(async function (url) {",
-          "    try {",
-          "      const res = await fetch(url, { mode: 'no-cors' });",
-          "      if (res && (res.ok || res.type === 'opaque')) {",
-          "        await rt.put(url, res);",
-          "        rtOk++;",
-          "      }",
-          "    } catch (e) {}",
-          "  }));",
-          "  return { ok: coreOk > 0, coreOk: coreOk, rtOk: rtOk, version: APP_VERSION };",
-          "}",
-          "",
-          "async function checkIndexUpdate() {",
-          "  try {",
-          "    const res = await fetch(new Request('./index.html', { cache: 'no-store' }));",
-          "    if (!res || !res.ok) return { status: 'offline' };",
-          "    const newText = await res.clone().text();",
-          "    if (!isValidAppHtml(newText)) return { status: 'up_to_date', version: APP_VERSION };",
-          "    const cache = await caches.open(CACHE_NAME);",
-          "    const oldRes = await cache.match('./index.html');",
-          "    const oldText = oldRes ? await oldRes.text() : '';",
-          "    if (!oldText) {",
-          "      await cache.put('./index.html', res.clone());",
-          "      await cache.put('./', res.clone());",
-          "      return { status: 'up_to_date', version: APP_VERSION };",
-          "    }",
-          "    if (oldText !== newText) {",
-          "      await cache.put('./index.html', res.clone());",
-          "      await cache.put('./', res.clone());",
-          "      const clients = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });",
-          "      clients.forEach(function (c) {",
-          "        c.postMessage({ type: 'CODE_UPDATED', version: APP_VERSION });",
-          "      });",
-          "      return { status: 'updated', version: APP_VERSION };",
-          "    }",
-          "    return { status: 'up_to_date', version: APP_VERSION };",
-          "  } catch (e) {",
-          "    return { status: 'offline' };",
-          "  }",
-          "}",
-          "",
-          "self.addEventListener('install', function (event) {",
-          "  event.waitUntil((async function () {",
-          "    await warmAllCaches();",
-          "    if (!self.registration.active) await self.skipWaiting();",
-          "  })());",
-          "});",
-          "",
-          "self.addEventListener('activate', function (event) {",
-          "  event.waitUntil((async function () {",
-          "    const keys = await caches.keys();",
-          "    await Promise.all(keys.filter(function (k) {",
-          "      return k.startsWith('study-trt-') && k !== CACHE_NAME && k !== RUNTIME_CACHE;",
-          "    }).map(function (k) {",
-          "      return caches.delete(k);",
-          "    }));",
-          "    await self.clients.claim();",
-          "  })());",
-          "});",
-          "",
-          "self.addEventListener('message', function (event) {",
-          "  const data = event.data || {};",
-          "  const port = event.ports && event.ports[0];",
-          "  if (data.type === 'SKIP_WAITING') {",
-          "    self.skipWaiting();",
-          "    return;",
-          "  }",
-          "  if (data.type === 'CHECK_CODE_UPDATE') {",
-          "    event.waitUntil(checkIndexUpdate().then(function (res) {",
-          "      if (port) port.postMessage(res);",
-          "    }));",
-          "    return;",
-          "  }",
-          "  if (data.type === 'WARM_CACHE') {",
-          "    event.waitUntil(warmAllCaches().then(function (res) {",
-          "      if (port) port.postMessage(res);",
-          "    }));",
-          "    return;",
-          "  }",
-          "  if (data.type === 'GET_STATUS') {",
-          "    event.waitUntil((async function () {",
-          "      const c1 = await caches.open(CACHE_NAME);",
-          "      const c2 = await caches.open(RUNTIME_CACHE);",
-          "      const k1 = await c1.keys();",
-          "      const k2 = await c2.keys();",
-          "      if (port) port.postMessage({ version: APP_VERSION, count: k1.length + k2.length });",
-          "    })());",
-          "  }",
-          "});",
-          "",
-          "self.addEventListener('fetch', function (event) {",
-          "  const req = event.request;",
-          "  if (req.method !== 'GET') return;",
-          "  const url = new URL(req.url);",
-          "  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;",
-          "",
-          "  // Always check the latest sw.js directly when online",
-          "  if (url.origin === self.location.origin && url.pathname.endsWith('/sw.js')) return;",
-          "",
-          "  // Offline-First for app shell HTML; background-check updates when online",
-          "  const isHtmlNav = url.origin === self.location.origin && (",
-          "    req.mode === 'navigate' ||",
-          "    url.pathname.endsWith('/') ||",
-          "    url.pathname.endsWith('/index.html')",
-          "  );",
-          "  if (isHtmlNav) {",
-          "    event.respondWith((async function () {",
-          "      const cache = await caches.open(CACHE_NAME);",
-          "      const cached = (await cache.match('./index.html')) || (await cache.match('./'));",
-          "      if (cached) {",
-          "        event.waitUntil(checkIndexUpdate());",
-          "        return cached;",
-          "      }",
-          "      try {",
-          "        const fresh = await fetch(req);",
-          "        if (fresh && fresh.ok) {",
-          "          const t = await fresh.clone().text();",
-          "          if (isValidAppHtml(t)) {",
-          "            await cache.put('./index.html', fresh.clone());",
-          "            await cache.put('./', fresh.clone());",
-          "          }",
-          "        }",
-          "        return fresh;",
-          "      } catch (e) {",
-          "        return new Response('Offline — open once while online to cache Study TRT.', { status: 503 });",
-          "      }",
-          "    })());",
-          "    return;",
-          "  }",
-          "",
-          "  // Cache-First with silent background refresh for same-origin static files (manifest, icons)",
-          "  if (url.origin === self.location.origin) {",
-          "    event.respondWith((async function () {",
-          "      const cache = await caches.open(CACHE_NAME);",
-          "      const cached = await cache.match(req);",
-          "      if (cached) {",
-          "        event.waitUntil(fetch(req).then(function (r) {",
-          "          if (r && r.ok) return cache.put(req, r);",
-          "        }).catch(function () {}));",
-          "        return cached;",
-          "      }",
-          "      const fresh = await fetch(req);",
-          "      if (fresh && fresh.ok) await cache.put(req, fresh.clone());",
-          "      return fresh;",
-          "    })());",
-          "    return;",
-          "  }",
-          "",
-          "  // Cache-First for Tailwind CDN & Google Fonts so offline design stays intact",
-          "  const isDesignCdn = url.hostname === 'cdn.tailwindcss.com' ||",
-          "    url.hostname === 'fonts.googleapis.com' ||",
-          "    url.hostname === 'fonts.gstatic.com';",
-          "  if (isDesignCdn) {",
-          "    event.respondWith((async function () {",
-          "      const rt = await caches.open(RUNTIME_CACHE);",
-          "      const cached = await rt.match(req);",
-          "      if (cached) return cached;",
-          "      try {",
-          "        const fresh = await fetch(req, { mode: 'no-cors' });",
-          "        if (fresh && (fresh.ok || fresh.type === 'opaque')) {",
-          "          await rt.put(req, fresh.clone());",
-          "        }",
-          "        return fresh;",
-          "      } catch (e) {",
-          "        return new Response('', { status: 200 });",
-          "      }",
-          "    })());",
-          "  }",
-          "});"
-        ];
-        const swCode = swLines.join('\n');
-        const blob = new Blob([swCode], { type: 'application/javascript;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'sw.js';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-        this.toast(this.isEn() ? 'sw.js (Offline-First v2.0.0) downloaded!' : 'sw.js (Offline-First v2.0.0) ဒေါင်းလုဒ်ပြီးပါပြီ!');
       },
 
       async toggleWakeLockPref(checked) {
         this.state.wakeLockEnabled = !!checked;
         this.save();
-        if (this.timerRunning && this.state.wakeLockEnabled) {
-          await AppNative.keepScreenAwake(true);
-        } else {
-          await AppNative.keepScreenAwake(false);
-        }
+        await AppNative.keepScreenAwake(this.timerRunning && this.state.wakeLockEnabled);
         if (this.tab === 'timer') this.switchTab('timer');
+      },
+
+      toggleBackupReminders(checked) {
+        this.state.backupRemindersEnabled = !!checked;
+        this.save();
+        this.toast(this.isEn()
+          ? (checked ? 'Backup reminders enabled' : 'Backup reminders disabled')
+          : (checked ? 'Backup သတိပေးချက် ဖွင့်ပြီးပါပြီ' : 'Backup သတိပေးချက် ပိတ်ပြီးပါပြီ'));
       },
 
       async enableAppNotifications() {
@@ -2232,20 +1653,48 @@
 
       testAppNotification() {
         const isEn = this.isEn();
-        if (!('Notification' in window) || Notification.permission !== 'granted') {
-          return this.enableAppNotifications();
-        }
+        audio.chime();
         AppNative.notify('Study TRT', isEn ? 'Focus session complete! Great work.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အလွန်ကောင်းပါတယ်။');
+        this.toast(isEn ? 'Played test chime!' : 'အချိန်ပြည့် အသံ စမ်းသပ်ဖွင့်ပြီးပါပြီ!');
+      },
+
+      setMusicSleepTimer(minutes) {
+        const m = Math.max(0, parseInt(minutes, 10) || 0);
+        this._musicSleepMinutes = m;
+        this._musicSleepUntil = m > 0 ? (Date.now() + m * 60000) : null;
+        this.syncMusicSleepLabel();
+        this.toast(m > 0
+          ? (this.isEn() ? `Sleep timer set for ${m}m` : `Sleep Timer ${m} မိနစ် သတ်မှတ်ပြီးပါပြီ`)
+          : (this.isEn() ? 'Sleep timer turned off' : 'Sleep Timer ပိတ်ပြီးပါပြီ'));
+      },
+
+      syncMusicSleepLabel() {
+        const el = document.getElementById('music-sleep-badge');
+        if (!el) return;
+        if (!this._musicSleepUntil) {
+          el.classList.add('hidden');
+          return;
+        }
+        const remSec = Math.max(0, Math.ceil((this._musicSleepUntil - Date.now()) / 1000));
+        el.classList.remove('hidden');
+        el.textContent = `💤 ${formatMMSS(remSec)}`;
+      },
+
+      async refreshSettingsStorageInfo() {
+        const el = document.getElementById('set-storage-info');
+        if (!el) return;
+        const est = await AppNative.getStorageEstimate();
+        if (!est) { el.textContent = ''; return; }
+        el.textContent = this.isEn()
+          ? `Local storage used: ${est.usageMB} MB / ${est.quotaMB} MB`
+          : `စက်ထဲ အသုံးပြုထားသော နေရာ: ${est.usageMB} MB / ${est.quotaMB} MB`;
       },
 
       load() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            this.state = normalizeState(JSON.parse(raw));
-          } else {
-            this.state = defaultState();
-          }
+          if (raw) this.state = normalizeState(JSON.parse(raw));
+          else this.state = defaultState();
         } catch (e) {
           console.error('Load error:', e);
           this.state = defaultState();
@@ -2262,477 +1711,6 @@
             'warn'
           );
         }
-      },
-
-      // ---------- App Download & PWA Helpers (Laptop & Phone) ----------
-      detectPlatformInfo() {
-        const ua = String(navigator.userAgent || '');
-        const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        const isAndroid = /Android/i.test(ua);
-        const isWindows = /Windows/i.test(ua);
-        const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIOS;
-        const isChromeOS = /CrOS/i.test(ua);
-        const isLinux = /Linux/i.test(ua) && !isAndroid;
-        const isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
-        const isInAppBrowser = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|MicroMessenger|TikTok/i.test(ua);
-        let osLabel = 'Laptop / PC';
-        if (isIOS) osLabel = 'iPhone / iPad (iOS)';
-        else if (isAndroid) osLabel = 'Android';
-        else if (isWindows) osLabel = 'Windows';
-        else if (isMac) osLabel = 'macOS';
-        else if (isChromeOS) osLabel = 'Chromebook';
-        else if (isLinux) osLabel = 'Linux';
-        return { isMobile, isIOS, isAndroid, isWindows, isMac, isChromeOS, isLinux, isInAppBrowser, osLabel };
-      },
-
-      setupPWA() {
-        this._appIcon192 = generateAppIconDataUrl(192);
-        this._appIcon512 = generateAppIconDataUrl(512);
-        const fav = document.getElementById('app-favicon');
-        if (fav && this._appIcon192) fav.href = this._appIcon192;
-        const apple = document.getElementById('app-apple-icon');
-        if (apple && this._appIcon192) apple.href = this._appIcon192;
-        this.refreshWebManifest();
-        this.syncInstallButtons();
-      },
-
-      refreshWebManifest() {
-        try {
-          if (!AppNative.isHttpOrigin()) return;
-          let link = document.getElementById('app-manifest-link');
-          if (!link) {
-            link = document.createElement('link');
-            link.id = 'app-manifest-link';
-            link.rel = 'manifest';
-            document.head.appendChild(link);
-          }
-          if (link.getAttribute('href') !== './manifest.json') {
-            link.setAttribute('href', './manifest.json');
-          }
-        } catch (e) {}
-      },
-
-      async checkPwaReadiness() {
-        const plat = this.detectPlatformInfo();
-        const isHttp = AppNative.isHttpOrigin();
-        const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-        const isOnline = AppNative.isOnline();
-
-        const [cacheCount, persisted, storageEst] = await Promise.all([
-          AppNative.getOfflineCacheCount(),
-          AppNative.isStoragePersisted(),
-          AppNative.getStorageEstimate()
-        ]);
-
-        const status = {
-          checked: true,
-          isHttp,
-          isHttps,
-          isOnline,
-          isInAppBrowser: plat.isInAppBrowser,
-          manifest: false,
-          sw: false,
-          icon192: false,
-          icon512: false,
-          cacheCount,
-          persisted,
-          storageEst
-        };
-
-        if (isHttp) {
-          const checkFile = async (url, expect) => {
-            // Check CacheStorage first when offline so cached files show green ✓ accurately
-            if (!isOnline && typeof caches !== 'undefined') {
-              try {
-                const hit = await caches.match(url);
-                return !!hit;
-              } catch (e) {
-                return false;
-              }
-            }
-            try {
-              const res = await fetch(url, { cache: 'no-store' });
-              if (!res.ok) return false;
-              const ct = String(res.headers.get('content-type') || '').toLowerCase();
-              if (expect === 'image') return ct.includes('image/') && !ct.includes('text/html');
-              if (expect === 'manifest') {
-                if (ct.includes('text/html')) return false;
-                const data = await res.clone().json().catch(() => null);
-                return !!(data && data.name && data.start_url && Array.isArray(data.icons) && data.icons.length > 0);
-              }
-              if (expect === 'sw') {
-                if (ct.includes('text/html')) return false;
-                const txt = await res.clone().text().catch(() => '');
-                return txt.includes('fetch') || txt.includes('addEventListener');
-              }
-              return true;
-            } catch (e) {
-              // Fallback to cache check if fetch threw while network dropped
-              if (typeof caches !== 'undefined') {
-                try { return !!(await caches.match(url)); } catch (err) {}
-              }
-              return false;
-            }
-          };
-
-          const [manifestOk, swOk, icon192Ok, icon512Ok] = await Promise.all([
-            checkFile('./manifest.json', 'manifest'),
-            checkFile('./sw.js', 'sw'),
-            checkFile('./icon-192.png', 'image'),
-            checkFile('./icon-512.png', 'image')
-          ]);
-          status.manifest = manifestOk;
-          status.sw = swOk;
-          status.icon192 = icon192Ok;
-          status.icon512 = icon512Ok;
-        }
-
-        this._pwaStatus = status;
-        const html = this.renderPwaStatusHtml();
-        document.querySelectorAll('[data-pwa-status-box]').forEach(el => {
-          el.innerHTML = html;
-        });
-        return status;
-      },
-
-      renderPwaStatusHtml() {
-        const isEn = this.isEn();
-        const st = this._pwaStatus || {};
-        if (!st.checked) {
-          return '<p class="text-[11px] opacity-70">' + (isEn ? 'Checking Offline App (PWA) status...' : 'Offline App (PWA) အခြေအနေ စစ်ဆေးနေသည်...') + '</p>';
-        }
-        if (!st.isHttp) {
-          return '<div class="rounded-2xl p-3 bg-black/20 border border-emerald-500/25 space-y-1.5 text-[11px]">'
-            + '<p class="font-bold text-emerald-400">✓ ' + (isEn ? 'Running as Standalone Offline File (.html)' : 'Offline App ဖိုင် (.html) အဖြစ် အသုံးပြုနေပါသည်') + '</p>'
-            + '<p class="opacity-75">' + (isEn ? 'Version: v' + APP_VERSION + ' • All data stays stored locally on this device.' : 'ဗားရှင်း: v' + APP_VERSION + ' • ဒေတာအားလုံး စက်ထဲတွင်သာ သိမ်းဆည်းထားပါသည်။') + '</p>'
-            + '</div>';
-        }
-        const badge = (ok, label, warnStyle = false) => {
-          const cls = ok
-            ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/35'
-            : (warnStyle ? 'bg-amber-500/20 text-amber-400 border-amber-500/35' : 'bg-rose-500/15 text-rose-400 border-rose-500/35');
-          const mark = ok ? '✓ ' : (warnStyle ? '● ' : '✗ ');
-          return '<span class="px-2 py-0.5 rounded-lg border text-[10px] font-bold ' + cls + '">' + mark + escapeHtml(label) + '</span>';
-        };
-        const allOk = st.isHttps && st.manifest && st.sw && st.icon192 && st.icon512 && !st.isInAppBrowser;
-        const netText = st.isOnline ? (isEn ? 'Online' : 'Online') : (isEn ? 'Offline' : 'Offline');
-        const cacheLabel = isEn ? ('Cache: ' + (st.cacheCount || 0) + ' files') : ('Offline Cache: ' + (st.cacheCount || 0) + ' ဖိုင်');
-        const storageLine = st.storageEst
-          ? '<p class="text-[10px] opacity-75 tabular-nums">' + (isEn
-            ? ('Version v' + APP_VERSION + ' • Storage: ' + st.storageEst.usageMB + ' MB / ' + st.storageEst.quotaMB + ' MB • ' + (st.persisted ? 'Protected ✓' : 'Standard'))
-            : ('ဗားရှင်း v' + APP_VERSION + ' • Storage: ' + st.storageEst.usageMB + ' MB / ' + st.storageEst.quotaMB + ' MB • ' + (st.persisted ? 'အလိုအလျောက်မဖျက် ✓' : 'ပုံမှန်'))) + '</p>'
-          : '<p class="text-[10px] opacity-75">v' + APP_VERSION + '</p>';
-
-        const inAppWarn = st.isInAppBrowser
-          ? '<p class="text-[11px] font-bold text-amber-400 leading-relaxed">⚠ ' + (isEn
-            ? 'Opened inside an in-app browser (Facebook/Messenger). Tap menu (⋮) → "Open in Chrome" or Safari to install as a real App.'
-            : 'Facebook / Messenger in-app browser ထဲမှ ဖွင့်ထားပါသည်။ “Install app” ပေါ်စေရန် ညာဘက်အပေါ် ⋮ → “Open in Chrome” ဖြင့် ဖွင့်ပါ။') + '</p>'
-          : '';
-        const missingWarn = (!st.manifest || !st.sw || !st.icon192 || !st.icon512)
-          ? '<p class="text-[11px] opacity-85 leading-relaxed">' + (isEn
-            ? 'Upload all 4 files below next to index.html on GitHub/Render so it installs as a real Offline App.'
-            : 'တကယ့် Offline App အဖြစ် သွင်းယူနိုင်ရန် အောက်ပါ ဖိုင် ၄ ခုလုံးကို GitHub/Render ပေါ်ရှိ index.html ဘေးတွင် ထည့်တင်ပါ။') + '</p>'
-          : '';
-        const readyMsg = allOk
-          ? '<p class="text-[11px] font-bold text-emerald-400">✓ ' + (isEn
-            ? 'Offline-First App ready! Works offline and updates code safely when online.'
-            : 'Offline-First App အသင့်ဖြစ်ပါပြီ! Offline အပြည့်အစုံသုံးနိုင်ပြီး Online ဖြစ်မှသာ Code Update လုပ်ပေးပါမည်။') + '</p>'
-          : '';
-
-        return '<div class="rounded-2xl p-3 bg-black/20 border border-emerald-500/20 space-y-2">'
-          + '<p class="text-[11px] font-bold opacity-85">🩺 ' + (isEn ? 'Offline App & PWA Status' : 'Offline App နှင့် PWA အခြေအနေ') + '</p>'
-          + '<div class="flex flex-wrap gap-1.5">'
-          + badge(st.isOnline, netText, true)
-          + badge(st.isHttps, 'HTTPS')
-          + badge(st.manifest, 'manifest.json')
-          + badge(st.sw, 'sw.js')
-          + badge(st.icon192, 'icon-192.png')
-          + badge(st.icon512, 'icon-512.png')
-          + badge((st.cacheCount || 0) >= 2, cacheLabel, true)
-          + '</div>'
-          + storageLine + inAppWarn + missingWarn + readyMsg
-          + '</div>';
-      },
-
-      syncInstallButtons() {
-        const isEn = this.isEn();
-        const sbLabel = document.getElementById('sidebar-install-label');
-        const sbBadge = document.getElementById('sidebar-install-badge');
-        if (sbLabel) {
-          if (this._isStandaloneApp) sbLabel.textContent = isEn ? 'App Installed' : 'App သွင်းပြီး';
-          else if (this._deferredInstallPrompt) sbLabel.textContent = isEn ? 'Install App' : 'App သွင်းမည်';
-          else sbLabel.textContent = isEn ? 'Download App' : 'App ဒေါင်းမည်';
-        }
-        if (sbBadge) {
-          sbBadge.textContent = this._isStandaloneApp ? '✓' : '⬇';
-        }
-        const nativeBtn = document.getElementById('install-modal-native-btn');
-        if (nativeBtn) {
-          nativeBtn.classList.toggle('hidden', !this._deferredInstallPrompt || this._isStandaloneApp);
-        }
-      },
-
-      async triggerNativeInstall() {
-        const isEn = this.isEn();
-        if (!this._deferredInstallPrompt) {
-          this.openInstallModal();
-          return;
-        }
-        try {
-          const promptEvt = this._deferredInstallPrompt;
-          promptEvt.prompt();
-          const choice = await promptEvt.userChoice;
-          if (choice && choice.outcome === 'accepted') {
-            this._deferredInstallPrompt = null;
-            this._isStandaloneApp = true;
-            this.syncInstallButtons();
-            this.syncStatusPills();
-            this.closeModal();
-            this.toast(isEn ? 'App installed!' : 'App သွင်းပြီးပါပြီ!');
-          }
-        } catch (e) {
-          console.error('Native install prompt error:', e);
-        }
-      },
-
-      openInstallModal(tab = null) {
-        if (tab === 'laptop' || tab === 'phone') {
-          this._installGuideTab = tab;
-        }
-        this.modal(this.renderInstallModalHtml(), true);
-        this.syncInstallButtons();
-        this.checkPwaReadiness();
-      },
-
-      setInstallGuideTab(tab) {
-        this._installGuideTab = tab === 'phone' ? 'phone' : 'laptop';
-        const body = document.getElementById('install-modal-root');
-        if (body) {
-          body.outerHTML = this.renderInstallModalHtml();
-          this.syncInstallButtons();
-        }
-      },
-
-      renderInstallModalHtml() {
-        const isEn = this.isEn();
-        const plat = this.detectPlatformInfo();
-        const activeTab = this._installGuideTab === 'phone' ? 'phone' : 'laptop';
-        const isHttp = AppNative.isHttpOrigin() && !!location.hostname;
-
-        const iconPreviewHtml = this._appIcon192
-          ? `<img src="${this._appIcon192}" alt="Study TRT" class="w-14 h-14 rounded-2xl shadow-lg shrink-0" />`
-          : `<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-2xl shadow-lg shrink-0">📚</div>`;
-
-        const installedBadgeHtml = this._isStandaloneApp
-          ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">✓ ${isEn ? 'Installed' : 'သွင်းပြီး'}</span>`
-          : '';
-
-        const nativeInstallHtml = (this._deferredInstallPrompt && !this._isStandaloneApp)
-          ? `<button type="button" id="install-modal-native-btn" onclick="app.triggerNativeInstall()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-lg hover:opacity-95 transition">
-               ⚡ ${isEn ? `Install App Directly on ${plat.osLabel}` : `${plat.osLabel} ပေါ်တွင် App အဖြစ် တိုက်ရိုက်သွင်းမည်`}
-             </button>`
-          : '';
-
-        const laptopCls = activeTab === 'laptop'
-          ? 'bg-emerald-600 text-white shadow'
-          : 'glass opacity-80 hover:opacity-100';
-        const phoneCls = activeTab === 'phone'
-          ? 'bg-teal-600 text-white shadow'
-          : 'glass opacity-80 hover:opacity-100';
-
-        const guideBodyHtml = activeTab === 'laptop'
-          ? `
-            <div class="rounded-2xl p-4 bg-black/15 border border-emerald-500/20 space-y-2.5 leading-relaxed">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="font-extrabold text-sm">💻 ${isEn ? 'Windows / Mac / Chromebook / Linux' : 'Windows / Mac / Chromebook / Linux တွင် သွင်းနည်း'}</p>
-                <button type="button" onclick="app.downloadAppIconPng()" class="px-2.5 py-1 rounded-xl bg-black/20 hover:bg-emerald-500/20 text-[10px] font-bold">🖼 ${isEn ? 'Save Icon (.png)' : 'Icon (.png) သိမ်း'}</button>
-              </div>
-              <div class="space-y-2 text-[11px] opacity-90">
-                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
-                  <p class="font-bold text-emerald-400">1) ${isEn ? 'Installed Offline-First App (Recommended)' : 'Chrome / Edge Offline App (Online မှ Auto Update)'}</p>
-                  <p>${isEn ? 'Click the Install icon (⊕) in the address bar — or menu (⋮) → Apps → Install Study TRT. It opens instantly offline and downloads code updates only when online.' : 'Address Bar ညာဘက်ရှိ Install (⊕) သို့မဟုတ် ⋮ → Apps → Install Study TRT ကိုနှိပ်ပါ။ Offline တွင် ချက်ချင်းပွင့်ပြီး Online ဖြစ်မှ Code Update စစ်ဆေးပေးပါမည်။'}</p>
-                </div>
-                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
-                  <p class="font-bold text-sky-400">2) ${isEn ? 'Standalone Offline File (.html)' : 'Offline App ဖိုင် (.html) သီးသန့် သိမ်းနည်း'}</p>
-                  <p>${isEn ? 'Click "Download Study-TRT.html" above and open it anytime with no internet (manual re-download needed for future code updates).' : 'အထက်ပါ “Study-TRT.html ဒေါင်းမည်” ကိုနှိပ်ပြီး သိမ်းထားပါ။ အင်တာနက်မရှိလဲ Double-Click ဖွင့်သုံးနိုင်ပါသည်။ (Code အသစ်လိုမှ ပြန်ဒေါင်းရပါမည်)'}</p>
-                </div>
-              </div>
-            </div>
-          `
-          : `
-            <div class="rounded-2xl p-4 bg-black/15 border border-teal-500/20 space-y-2.5 leading-relaxed">
-              <p class="font-extrabold text-sm">📱 ${isEn ? 'Android & iPhone / iPad' : 'Android နှင့် iPhone / iPad တွင် သွင်းနည်း'}</p>
-              <div class="space-y-2 text-[11px] opacity-90">
-                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
-                  <p class="font-bold text-emerald-400">🤖 Android (Chrome / Edge)</p>
-                  <p>${isEn ? 'Open in Chrome (not Facebook/Messenger). Once the 4 PWA files above are green, tap "Install app" for an Offline-First app that automatically checks for code updates only when online. Build .apk anytime at pwabuilder.com.' : 'Facebook/Messenger မဟုတ်ဘဲ Chrome ဖြင့် ဖွင့်ပါ။ ဖိုင် ၄ ခု အစိမ်းပြည့်နေပါက “Install app” ဖြင့် တကယ့် Offline App သွင်းနိုင်ပြီး Online ဖြစ်မှ Code Update အလိုအလျောက် စစ်ပေးပါမည်။ (.apk ဖိုင်ကို pwabuilder.com တွင် ထုတ်နိုင်ပါသည်။)'}</p>
-                </div>
-                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
-                  <p class="font-bold text-sky-400">🍎 iPhone / iPad (Safari)</p>
-                  <p>${isEn ? 'Open in Safari → tap Share (↑) → "Add to Home Screen" → Add. Works offline after first load and updates when online.' : 'Safari ဖြင့် ဖွင့်ပြီး Share (↑) → “Add to Home Screen” → Add နှိပ်ပါ။ ပထမတစ်ကြိမ်ဖွင့်ပြီးနောက် Offline သုံးနိုင်ပြီး Online ဖြစ်မှ Update ရယူပါမည်။'}</p>
-                </div>
-              </div>
-            </div>
-          `;
-
-        const copyLinkBtn = isHttp
-          ? `<button type="button" onclick="app.copyAppLink()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold hover:bg-sky-500/30 transition">🔗 ${isEn ? 'Copy App Link' : 'App Link ကူးမည်'}</button>`
-          : '';
-
-        return `
-          <div id="install-modal-root" class="space-y-4 text-xs">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                ${iconPreviewHtml}
-                <div class="min-w-0 space-y-0.5">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-base sm:text-lg font-extrabold truncate">📲 ${isEn ? 'Install Study TRT' : 'Study TRT App သွင်းယူရန်'}</h3>
-                    ${installedBadgeHtml}
-                  </div>
-                  <p class="text-[11px] opacity-75">${isEn ? `Detected device: <b>${escapeHtml(plat.osLabel)}</b> • v${APP_VERSION}` : `လက်ရှိစက်: <b>${escapeHtml(plat.osLabel)}</b> • v${APP_VERSION}`}</p>
-                </div>
-              </div>
-              <button type="button" onclick="app.closeModal()" class="px-2.5 py-1 rounded-xl glass font-bold shrink-0">✕</button>
-            </div>
-
-            ${nativeInstallHtml}
-
-            <div data-pwa-status-box>${this.renderPwaStatusHtml()}</div>
-
-            <div class="flex flex-wrap items-center gap-1.5 font-bold">
-              <button type="button" onclick="app.checkForAppUpdate(true)" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white shadow hover:opacity-90">🔄 ${isEn ? 'Check Updates' : 'Update စစ်မည်'}</button>
-              <button type="button" onclick="app.warmOfflineCacheNow()" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-600/35">📥 ${isEn ? 'Save for Offline' : 'Offline သိမ်းမည်'}</button>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-1.5 font-bold">
-              <button type="button" onclick="app.downloadManifestJson()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">📄 manifest.json</button>
-              <button type="button" onclick="app.downloadServiceWorkerJs()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">⚙ sw.js</button>
-              <button type="button" onclick="app.downloadAppIconPng(192)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-192.png</button>
-              <button type="button" onclick="app.downloadAppIconPng(512)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-512.png</button>
-            </div>
-
-            <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-500/15 to-teal-500/10 border border-emerald-500/30 space-y-3">
-              <div class="space-y-1">
-                <p class="font-extrabold text-sm">⬇ ${isEn ? 'Download Offline App (.html)' : 'Offline App ဖိုင် (.html) ဒေါင်းလုဒ်လုပ်မည်'}</p>
-                <p class="text-[11px] opacity-80 leading-relaxed">${isEn ? 'Save the complete self-contained Study TRT app to your Laptop or Phone to use anytime.' : 'Study TRT အက်ပ်တစ်ခုလုံးကို ဖိုင်တစ်ခုတည်း (.html) အဖြစ် Laptop သို့မဟုတ် ဖုန်းထဲ သိမ်းပြီး အချိန်မရွေး ဖွင့်သုံးနိုင်ပါသည်။'}</p>
-              </div>
-              <label class="flex items-start gap-2 font-semibold cursor-pointer text-[11px]">
-                <input id="dl-include-state" type="checkbox" checked class="accent-emerald-500 w-4 h-4 mt-0.5 shrink-0">
-                <span>${isEn ? 'Include current data (lessons, notes, tasks, settings & profile photo)' : 'လက်ရှိ ဒေတာများ (သင်ခန်းစာ၊ မှတ်စု၊ Task၊ ဆက်တင်နှင့် ပရိုဖိုင်ပုံ) တစ်ပါတည်း ထည့်သွင်းမည်'}</span>
-              </label>
-              <button type="button" onclick="app.downloadAppHtmlFile()" class="w-full py-2.5 rounded-2xl bg-emerald-600 text-white font-extrabold shadow hover:opacity-90 transition">
-                ⬇ ${isEn ? 'Download Study-TRT.html' : 'Study-TRT.html ဒေါင်းမည်'}
-              </button>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 font-bold">
-              <button type="button" onclick="app.setInstallGuideTab('laptop')" class="py-2 rounded-xl transition ${laptopCls}">💻 ${isEn ? 'Laptop / PC' : 'Laptop / ကွန်ပျူတာ'}</button>
-              <button type="button" onclick="app.setInstallGuideTab('phone')" class="py-2 rounded-xl transition ${phoneCls}">📱 ${isEn ? 'Phone / Tablet' : 'ဖုန်း / Tablet'}</button>
-            </div>
-
-            ${guideBodyHtml}
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-500/15 text-[11px]">
-              <p class="opacity-70">${isEn ? 'Move uploaded songs & PDFs with Save Code (.ssp).' : 'Upload တင်ထားသော သီချင်းနှင့် ဖိုင်များကို Save Code (.ssp) ဖြင့် ကူးယူပါ။'}</p>
-              <div class="flex flex-wrap gap-1.5 font-bold">
-                ${copyLinkBtn}
-                <button type="button" onclick="app.openSaveCodeModal('save')" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 transition">🔑 Save Code (.ssp)</button>
-              </div>
-            </div>
-          </div>
-        `;
-      },
-
-      buildDownloadableAppHtml(includeState = true) {
-        this.save();
-        const clone = document.documentElement.cloneNode(true);
-
-        clone.querySelector('#app-manifest-link')?.remove();
-        clone.querySelector('#ssp-seed-script')?.remove();
-        clone.querySelector('#offline-fallback-css')?.remove();
-
-        const clearIds = [
-          'sidebar-nav',
-          'mobile-bottom-nav',
-          'header-pills',
-          'header-date',
-          'app-view',
-          'modal-box',
-          'toast-root'
-        ];
-        for (const id of clearIds) {
-          const el = clone.querySelector('#' + id);
-          if (el) el.innerHTML = '';
-        }
-
-        const greet = clone.querySelector('#header-greeting');
-        if (greet) greet.textContent = '👋 ကျောင်းသား';
-        const avatar = clone.querySelector('#header-avatar-btn');
-        if (avatar) avatar.textContent = '🌱';
-        const modalRoot = clone.querySelector('#modal-root');
-        if (modalRoot) { modalRoot.classList.add('hidden'); modalRoot.classList.remove('flex'); }
-        const lbRoot = clone.querySelector('#lightbox-root');
-        if (lbRoot) { lbRoot.classList.add('hidden'); lbRoot.classList.remove('flex'); }
-        clone.querySelector('#app-update-banner')?.classList.add('hidden');
-        clone.querySelector('#live-study-banner')?.classList.add('hidden');
-        clone.querySelector('#floating-music-bar')?.classList.add('hidden');
-        clone.querySelector('#mobile-sidebar-backdrop')?.classList.add('hidden');
-
-        const sb = clone.querySelector('#app-sidebar');
-        if (sb) {
-          sb.classList.remove('w-20');
-          sb.classList.add('w-64');
-          sb.querySelectorAll('.sidebar-label').forEach(el => el.classList.remove('hidden'));
-        }
-        const mainWrap = clone.querySelector('#app-main-wrap');
-        if (mainWrap) {
-          mainWrap.classList.remove('lg:ml-20');
-          mainWrap.classList.add('lg:ml-64');
-        }
-        const colIcon = clone.querySelector('#sidebar-collapse-icon');
-        if (colIcon) colIcon.textContent = '‹';
-
-        if (includeState) {
-          const rawJson = JSON.stringify(this.state);
-          const safeJsonLiteral = JSON.stringify(rawJson)
-            .replace(/<\//g, '<\\/')
-            .replace(/\u2028/g, '\\u2028')
-            .replace(/\u2029/g, '\\u2029');
-          const seedScript = document.createElement('script');
-          seedScript.id = 'ssp-seed-script';
-          seedScript.textContent = `(function(){try{if(!localStorage.getItem('${STORAGE_KEY}')){localStorage.setItem('${STORAGE_KEY}',${safeJsonLiteral});}}catch(e){}})();`;
-          const bodyEl = clone.querySelector('body');
-          const mainScript = bodyEl ? Array.from(bodyEl.querySelectorAll('script')).pop() : null;
-          if (bodyEl && mainScript) bodyEl.insertBefore(seedScript, mainScript);
-          else if (bodyEl) bodyEl.appendChild(seedScript);
-        }
-
-        return '<!DOCTYPE html>\n' + clone.outerHTML;
-      },
-
-      downloadAppHtmlFile(explicitInclude = null) {
-        const isEn = this.isEn();
-        const chk = document.getElementById('dl-include-state');
-        const includeState = explicitInclude !== null ? !!explicitInclude : (chk ? !!chk.checked : true);
-        try {
-          const html = this.buildDownloadableAppHtml(includeState);
-          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = includeState ? `Study-TRT-${todayKey()}.html` : 'Study-TRT.html';
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-          this.toast(isEn ? 'App file (.html) downloaded!' : 'App ဖိုင် (.html) ဒေါင်းလုဒ်ပြီးပါပြီ!');
-        } catch (err) {
-          console.error('downloadAppHtmlFile error:', err);
-          this.toast(isEn ? 'Could not generate app file' : 'App ဖိုင် ထုတ်၍ မရပါ', 'err');
-        }
-      },
-
-      copyAppLink() {
-        const isEn = this.isEn();
-        const ok = copyTextFallback(window.location.href);
-        this.toast(ok ? (isEn ? 'App link copied!' : 'App Link ကူးယူပြီးပါပြီ!') : (isEn ? 'Copy failed' : 'ကူးယူ၍ မရပါ'), ok ? 'ok' : 'warn');
       },
 
       // ---------- Rollover & Backup Reminders ----------
@@ -2805,12 +1783,13 @@
       },
 
       shouldShowBackupReminder() {
+        if (this.state.backupRemindersEnabled === false) return false;
         if (this.state.lessonsLog.length === 0 && Object.keys(this.state.dailySecondsHistory).length === 0) return false;
         const now = Date.now();
         if (this.state.backupSnoozeUntil && now < this.state.backupSnoozeUntil) return false;
         const last = Math.max(Number(this.state.lastBackupAt) || 0, Number(this.state.lastSaveCodeAt) || 0);
         if (!last) return true;
-        return (now - last) > 7 * 86400000;
+        return (now - last) > 14 * 86400000;
       },
 
       snoozeBackupReminder() {
@@ -2830,6 +1809,25 @@
 
       getTotalStudiedSeconds() {
         return Object.values(this.state.dailySecondsHistory || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      },
+
+      getTodayPomodoroRounds() {
+        return Math.max(0, Number((this.state.pomodoroRoundsHistory || {})[todayKey()]) || 0);
+      },
+
+      getEstimatedFinishTime(remainSec) {
+        const s = Math.max(0, Math.round(Number(remainSec) || 0));
+        if (s <= 0) return '';
+        try {
+          return new Date(Date.now() + s * 1000).toLocaleTimeString('en-US', {
+            timeZone: 'Asia/Yangon',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+          });
+        } catch (e) {
+          return '';
+        }
       },
 
       getDaysLeft() {
@@ -2868,6 +1866,25 @@
           else break;
         }
         return streak;
+      },
+
+      getBestStreakDays() {
+        const goal = Math.max(60, Number(this.state.dailyGoalSeconds) || 6 * 3600);
+        const metKeys = Object.entries(this.state.dailySecondsHistory || {})
+          .filter(([, sec]) => Number(sec) >= goal)
+          .map(([dk]) => dk)
+          .sort();
+        if (!metKeys.length) return 0;
+        let best = 1, cur = 1;
+        for (let i = 1; i < metKeys.length; i++) {
+          if (daysBetweenKeys(metKeys[i - 1], metKeys[i]) === 1) {
+            cur++;
+            if (cur > best) best = cur;
+          } else {
+            cur = 1;
+          }
+        }
+        return best;
       },
 
       getUnlockedBadgesCount() {
@@ -2933,7 +1950,6 @@
             sidebar.classList.remove('sidebar-has-img');
           }
         }
-        this.refreshWebManifest();
       },
 
       setLanguage(lang) {
@@ -2943,7 +1959,6 @@
         this.renderNav();
         this.syncHeaderProfile();
         this.syncStatusPills();
-        this.syncUpdateBanner();
         this.syncLiveBanner();
         this.updateClockUI();
         this.switchTab(this.tab);
@@ -2971,9 +1986,7 @@
 
       toggleSyncColors(checked) {
         this.state.syncColors = !!checked;
-        if (this.state.syncColors) {
-          this.state.sidebarBgColor = this.state.bgColor;
-        }
+        if (this.state.syncColors) this.state.sidebarBgColor = this.state.bgColor;
         this.save();
         this.applyTheme();
         if (this.tab === 'settings') this.switchTab('settings');
@@ -3121,7 +2134,6 @@
         if (clLabel) clLabel.textContent = this.isEn() ? 'Myanmar Time' : 'မြန်မာစံတော်ချိန်';
         const colLabel = document.getElementById('sidebar-collapse-label');
         if (colLabel) colLabel.textContent = this.isEn() ? 'Collapse Sidebar' : 'ဘေးကပ်မည်';
-        this.syncInstallButtons();
       },
 
       toggleSidebarCollapse() {
@@ -3129,17 +2141,12 @@
         const sb = document.getElementById('app-sidebar');
         const mainWrap = document.getElementById('app-main-wrap');
         const icon = document.getElementById('sidebar-collapse-icon');
-        const instBtn = document.getElementById('sidebar-install-btn');
         if (sb) {
           sb.classList.toggle('w-64', !this.sidebarCollapsed);
           sb.classList.toggle('w-20', this.sidebarCollapsed);
           sb.querySelectorAll('.sidebar-label').forEach(el => {
             el.classList.toggle('hidden', this.sidebarCollapsed);
           });
-        }
-        if (instBtn) {
-          instBtn.classList.toggle('justify-center', this.sidebarCollapsed);
-          instBtn.classList.toggle('justify-between', !this.sidebarCollapsed);
         }
         if (mainWrap) {
           mainWrap.classList.toggle('lg:ml-64', !this.sidebarCollapsed);
@@ -3189,6 +2196,7 @@
         const totalLes = this.state.lessonsLog.length;
         const masteredLes = this.state.lessonsLog.filter(l => l.mastered).length;
         const badges = this.getUnlockedBadgesCount();
+        const rounds = this.getTodayPomodoroRounds();
         const isOnline = AppNative.isOnline();
 
         const daysLabel = isEn ? (daysLeft + 'd left') : ('ကျန် ' + daysLeft + ' ရက်');
@@ -3197,19 +2205,18 @@
         const netCls = isOnline
           ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 border-emerald-500/30'
           : 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-400/40';
-        const netDot = isOnline ? '🟢' : '🟠';
-        const netText = isOnline ? 'Online' : 'Offline';
-        const appPillLabel = this._isStandaloneApp
-          ? '✓ App'
-          : (isEn ? '📲 Get App' : '📲 App ဒေါင်း');
+        const pomoPill = rounds > 0
+          ? `<button type="button" onclick="app.switchTab('timer')" class="px-2.5 py-1.5 rounded-full bg-rose-500/15 text-rose-500 dark:text-rose-300 border border-rose-400/35 tabular-nums">🍅 ${rounds}</button>`
+          : '';
 
         el.innerHTML = `
-          <button type="button" onclick="app.openInstallModal()" title="${isEn ? 'Network & Offline Cache Status' : 'Online / Offline နှင့် Cache အခြေအနေ'}" class="px-2.5 py-1.5 rounded-full border transition hover:opacity-90 ${netCls}">
-            ${netDot} ${netText}
-          </button>
+          <span class="px-2.5 py-1.5 rounded-full border ${netCls}">
+            ${isOnline ? '🟢 Online' : '🟠 Offline'}
+          </span>
           <button type="button" onclick="app.switchTab('timer')" class="px-2.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 border border-emerald-500/25 tabular-nums hover:bg-emerald-500/25 transition">
             ⏱ ${doneH}/${goalH}h • ${pct}%
           </button>
+          ${pomoPill}
           <button type="button" onclick="app.openEditPlanModal()" class="px-2.5 py-1.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25 tabular-nums hover:bg-sky-500/25 transition">
             📅 ${daysLabel}
           </button>
@@ -3222,9 +2229,6 @@
           <button type="button" onclick="app.openSaveCodeModal('save')" class="px-2.5 py-1.5 rounded-full bg-emerald-600/20 text-emerald-500 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-600/30 transition">
             🔑 Save Code
           </button>
-          <button type="button" onclick="app.openInstallModal()" class="px-2.5 py-1.5 rounded-full bg-teal-600/25 text-teal-600 dark:text-teal-200 border border-teal-400/40 hover:bg-teal-600/35 transition">
-            ${appPillLabel}
-          </button>
         `;
       },
 
@@ -3233,7 +2237,7 @@
         const txt = document.getElementById('live-study-text');
         const clk = document.getElementById('live-study-clock');
         if (!banner || !txt || !clk) return;
-        const show = this.timerRunning && this.tab !== 'timer';
+        const show = this.timerRunning && this.tab !== 'timer' && !this._zenMode;
         banner.classList.toggle('hidden', !show);
         if (!show) return;
         const isEn = this.isEn();
@@ -3267,6 +2271,7 @@
           this.syncTimerUI();
           this.syncAmbientUI();
           this.syncCustomSongUI();
+          this.syncMusicSleepLabel();
           this.verifyCustomTrackFiles();
         } else if (this.tab === 'lessons') {
           container.innerHTML = this.viewLessons();
@@ -3278,10 +2283,9 @@
           container.innerHTML = this.viewAnalytics();
         } else if (this.tab === 'settings') {
           container.innerHTML = this.viewSettings();
-          this.checkPwaReadiness();
+          this.refreshSettingsStorageInfo();
         }
 
-        this.syncUpdateBanner();
         this.syncLiveBanner();
         this.syncFloatingMusicBar();
       },
@@ -3297,6 +2301,18 @@
             this.syncStatusPills();
             if (this.tab === 'dashboard') this.switchTab('dashboard');
           }
+          if (this._musicSleepUntil) {
+            if (Date.now() >= this._musicSleepUntil) {
+              this._musicSleepUntil = null;
+              this._musicSleepMinutes = 0;
+              audio.stopAmbient();
+              audio.stopCustom(false);
+              this.syncAmbientUI();
+              this.syncCustomSongUI();
+              this.toast(this.isEn() ? 'Sleep timer stopped background audio.' : 'Sleep Timer ပြည့်ပြီး အသံပိတ်လိုက်ပါပြီ။');
+            }
+            this.syncMusicSleepLabel();
+          }
           this.updateClockUI();
         }, 1000);
       },
@@ -3304,18 +2320,20 @@
       updateClockUI() {
         const isEn = this.isEn();
         const now = new Date();
+        let timeStr = '--:--:--';
+        try {
+          timeStr = now.toLocaleTimeString('en-US', {
+            timeZone: 'Asia/Yangon',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+          });
+        } catch (e) {}
         const clockEl = document.getElementById('sidebar-clock');
-        if (clockEl) {
-          try {
-            clockEl.textContent = now.toLocaleTimeString('en-US', {
-              timeZone: 'Asia/Yangon',
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-              hour12: true
-            });
-          } catch (e) {}
-        }
+        if (clockEl) clockEl.textContent = timeStr;
+        const zenClk = document.getElementById('zen-now-clock');
+        if (zenClk && this._zenMode) zenClk.textContent = timeStr;
         const dateEl = document.getElementById('header-date');
         if (dateEl) {
           try {
@@ -3330,9 +2348,7 @@
           } catch (e) {}
         }
         const cdEl = document.getElementById('top-countdown-text');
-        if (cdEl) {
-          cdEl.textContent = this.getRealTimeRemaining().text;
-        }
+        if (cdEl) cdEl.textContent = this.getRealTimeRemaining().text;
       },
 
       modal(html, wide = false) {
@@ -3568,6 +2584,8 @@
         const totalLessons = this.state.lessonsLog.length;
         const masteredLessons = this.state.lessonsLog.filter(l => l.mastered).length;
         const streak = this.getStreakDays();
+        const bestStreak = Math.max(streak, this.getBestStreakDays());
+        const etaStr = remSec > 0 ? this.getEstimatedFinishTime(remSec) : '';
 
         let rolloverBannerHtml = '';
         if (this.state.rolloverNotice) {
@@ -3596,7 +2614,7 @@
         if (this.shouldShowBackupReminder()) {
           backupBannerHtml = `
             <div class="glass rounded-2xl p-3.5 border border-sky-400/35 bg-sky-500/10 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <p class="font-bold">💾 ${isEn ? 'Create a weekly Save Code (.ssp) to keep your lessons, notes, and songs safe.' : 'သင်ခန်းစာ၊ မှတ်စုနှင့် သီချင်းများ မပျောက်ပျက်စေရန် အပတ်စဉ် Save Code (.ssp) သိမ်းဆည်းထားပါ။'}</p>
+              <p class="font-bold">💾 ${isEn ? 'Create a Save Code (.ssp) backup to keep your lessons, notes, and songs safe.' : 'သင်ခန်းစာ၊ မှတ်စုနှင့် သီချင်းများ မပျောက်ပျက်စေရန် Save Code (.ssp) သိမ်းဆည်းထားပါ။'}</p>
               <div class="flex items-center gap-2 shrink-0 font-bold">
                 <button type="button" onclick="app.openSaveCodeModal('save')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white shadow hover:opacity-90">${isEn ? 'Backup Now' : 'ယခု သိမ်းမည်'}</button>
                 <button type="button" onclick="app.snoozeBackupReminder()" class="px-3 py-1.5 rounded-xl glass">${isEn ? 'Later' : 'နောက်မှ'}</button>
@@ -3625,6 +2643,21 @@
           );
         }
 
+        const subjectStripHtml = this.state.subjects.map((s, idx) => {
+          const sl = this.state.lessonsLog.filter(l => l.subject === s.name);
+          const sMas = sl.filter(l => l.mastered).length;
+          const sSec = sl.reduce((a, l) => a + (Number(l.studiedSeconds) || 0), 0);
+          const sPct = sl.length ? Math.round((sMas / sl.length) * 100) : 0;
+          return `<button type="button" onclick="app.jumpAnalyticsSubjectByIdx(${idx})" class="rounded-2xl p-2.5 bg-black/15 border border-emerald-500/15 hover:border-emerald-400/45 text-left space-y-1.5 transition">
+            <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+              <span class="truncate flex items-center gap-1.5"><span class="w-2 h-2 rounded-full shrink-0" style="background:${s.color}"></span>${escapeHtml(s.name)}</span>
+              <span class="text-[9px] opacity-65 tabular-nums">${sMas}/${sl.length}</span>
+            </div>
+            <div class="h-1 rounded-full bg-black/30 overflow-hidden"><div class="h-full" style="width:${sPct}%;background:${s.color}"></div></div>
+            <p class="text-[10px] opacity-70 tabular-nums">${(sSec / 3600).toFixed(1)} ${isEn ? 'hrs' : 'နာရီ'}</p>
+          </button>`;
+        }).join('');
+
         const todayLessons = this.state.lessonsLog.filter(l => l.date === tk);
         const filteredDashLessons = todayLessons.filter(l => {
           if (this.dashSubFilter !== 'All' && l.subject !== this.dashSubFilter) return false;
@@ -3632,13 +2665,15 @@
           return true;
         });
 
-        const subChipsHtml = ['All', ...this.state.subjects.map(s => s.name)].map(s => {
-          const cls = this.dashSubFilter === s
-            ? 'bg-emerald-600 text-white border-emerald-500 shadow'
-            : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100';
-          const lbl = escapeHtml(s === 'All' ? (isEn ? 'All' : 'အားလုံး') : s);
-          return `<button type="button" onclick="app.setDashSubFilter('${escapeHtml(s)}')" class="px-3 py-1 rounded-full border transition ${cls}">${lbl}</button>`;
-        }).join('');
+        const subChipsHtml = [
+          `<button type="button" onclick="app.setDashSubFilter('All')" class="px-3 py-1 rounded-full border transition ${this.dashSubFilter === 'All' ? 'bg-emerald-600 text-white border-emerald-500 shadow' : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100'}">${isEn ? 'All' : 'အားလုံး'}</button>`,
+          ...this.state.subjects.map((s, idx) => {
+            const cls = this.dashSubFilter === s.name
+              ? 'bg-emerald-600 text-white border-emerald-500 shadow'
+              : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100';
+            return `<button type="button" onclick="app.setDashSubFilterByIdx(${idx})" class="px-3 py-1 rounded-full border transition ${cls}">${escapeHtml(s.name)}</button>`;
+          })
+        ].join('');
 
         const periodChipsHtml = ['all', 'morning', 'afternoon', 'night'].map(p => {
           const cls = this.dashPeriodFilter === p
@@ -3690,6 +2725,10 @@
             </div>
           `;
 
+        const remText = remSec > 0
+          ? `${isEn ? `Remaining: ${formatHHMMSS(remSec)}` : `ကျန်ရှိချိန်: ${formatHHMMSS(remSec)}`}${etaStr ? ` • ${isEn ? 'ETA' : 'ပြီးချိန်'} ${etaStr}` : ''}`
+          : (isEn ? '🎉 Daily Goal Met!' : '🎉 ယနေ့ ရည်မှန်းချက် ပြည့်ပါပြီ!');
+
         return `
           <div class="space-y-4">
             ${rolloverBannerHtml}
@@ -3728,9 +2767,9 @@
                   <div class="w-full h-3 rounded-full bg-black/25 overflow-hidden">
                     <div id="hero-today-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width:${pct}%"></div>
                   </div>
-                  <div class="flex items-center justify-between text-xs opacity-80 font-semibold tabular-nums">
+                  <div class="flex flex-wrap items-center justify-between gap-1 text-xs opacity-80 font-semibold tabular-nums">
                     <span id="hero-today-pct">${isEn ? `Today Progress: ${pct}%` : `ယနေ့ တိုးတက်မှု: ${pct}%`}</span>
-                    <span id="hero-today-rem">${isEn ? `Remaining: ${formatHHMMSS(remSec)}` : `ကျန်ရှိချိန်: ${formatHHMMSS(remSec)}`}</span>
+                    <span id="hero-today-rem">${remText}</span>
                   </div>
                 </div>
               </div>
@@ -3770,7 +2809,7 @@
             <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="font-bold text-base">🔥 ${isEn ? `14-Day Study Log (Streak: ${streak} day${streak === 1 ? '' : 's'})` : `၁၄ ရက် စာကျက်မှတ်တမ်း (Streak: ${streak} ရက်)`}</h3>
+                  <h3 class="font-bold text-base">🔥 ${isEn ? `14-Day Study Log (Streak: ${streak}d • Best: ${bestStreak}d)` : `၁၄ ရက် စာကျက်မှတ်တမ်း (Streak: ${streak} ရက် • အကောင်းဆုံး: ${bestStreak} ရက်)`}</h3>
                   <p class="text-[11px] opacity-70">${isEn ? 'Goal met: green • Not met yet: red' : 'ရည်မှန်းချက်ပြည့်သောရက်: အစိမ်းရောင် • မပြည့်သေးသောရက်: အနီရောင်'}</p>
                 </div>
                 <div class="flex items-center gap-3 text-[11px] font-bold">
@@ -3779,6 +2818,14 @@
                 </div>
               </div>
               <div class="grid grid-cols-7 gap-2">${calDaysHtml.join('')}</div>
+            </div>
+
+            <div class="glass rounded-3xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <h3 class="font-bold">📚 ${isEn ? 'Subjects Progress' : 'ဘာသာရပ်အလိုက် တိုးတက်မှု'}</h3>
+                <button type="button" onclick="app.switchTab('analytics')" class="text-emerald-400 font-bold hover:underline">${isEn ? 'Analytics ›' : 'မှတ်တမ်း ›'}</button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">${subjectStripHtml}</div>
             </div>
 
             <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
@@ -3800,20 +2847,21 @@
         `;
       },
 
-      setDashSubFilter(sub) {
-        this.dashSubFilter = sub;
-        this.switchTab('dashboard');
-      },
-
-      setDashPeriodFilter(p) {
-        this.dashPeriodFilter = p;
-        this.switchTab('dashboard');
+      setDashSubFilter(sub) { this.dashSubFilter = sub; this.switchTab('dashboard'); },
+      setDashSubFilterByIdx(idx) { const s = this.state.subjects[idx]; if (s) this.setDashSubFilter(s.name); },
+      setDashPeriodFilter(p) { this.dashPeriodFilter = p; this.switchTab('dashboard'); },
+      jumpAnalyticsSubjectByIdx(idx) {
+        const s = this.state.subjects[idx];
+        if (!s) return;
+        this.analyticsSubFilter = s.name;
+        this.switchTab('analytics');
       },
 
       openLessonFromDashboard(id) {
         this.lessonViewMode = 'all';
         this.lessonSubFilter = 'All';
         this.lessonPeriodFilter = 'all';
+        this.lessonStatusFilter = 'all';
         this.lessonSearch = '';
         this.expandedLessons.add(id);
         this.switchTab('lessons');
@@ -4270,13 +3318,9 @@
         this.toast(this.isEn() ? "Copied yesterday's note!" : 'ယမန်နေ့မှ မှတ်စုကို ကူးထည့်ပြီးပါပြီ!');
       },
 
-      getCurrentDashNoteText() {
-        return this.getNoteTextForKey(this.getActiveNoteDateKey());
-      },
-
       copyDashNote() {
         const isEn = this.isEn();
-        const txt = this.getCurrentDashNoteText();
+        const txt = this.getNoteTextForKey(this.getActiveNoteDateKey());
         if (!txt.trim()) return this.toast(isEn ? 'Note is empty' : 'မှတ်စု အလွတ်ဖြစ်နေပါသည်', 'warn');
         const ok = copyTextFallback(txt);
         this.toast(ok ? (isEn ? 'Note copied!' : 'မှတ်စု ကူးယူပြီးပါပြီ!') : (isEn ? 'Copy failed' : 'ကူးယူ၍ မရပါ'), ok ? 'ok' : 'warn');
@@ -4602,6 +3646,7 @@
         const totalHrs = (totalSecAll / 3600).toFixed(1);
         const planTotalHrs = Math.max(1, Math.round((this.state.targetDays * (this.state.dailyGoalSeconds / 3600))));
         const planPct = Math.min(100, Math.round(((totalSecAll / 3600) / planTotalHrs) * 100));
+        const etaStr = remSec > 0 ? this.getEstimatedFinishTime(remSec) : '';
 
         const tEl = document.getElementById('hero-today-time');
         if (tEl) tEl.textContent = `${formatHHMMSS(doneSec)} / ${formatHHMMSS(goalSec)}`;
@@ -4614,7 +3659,9 @@
         const pcEl = document.getElementById('hero-today-pct');
         if (pcEl) pcEl.textContent = isEn ? `Today Progress: ${pct}%` : `ယနေ့ တိုးတက်မှု: ${pct}%`;
         const rEl = document.getElementById('hero-today-rem');
-        if (rEl) rEl.textContent = isEn ? `Remaining: ${formatHHMMSS(remSec)}` : `ကျန်ရှိချိန်: ${formatHHMMSS(remSec)}`;
+        if (rEl) rEl.textContent = remSec > 0
+          ? `${isEn ? `Remaining: ${formatHHMMSS(remSec)}` : `ကျန်ရှိချိန်: ${formatHHMMSS(remSec)}`}${etaStr ? ` • ${isEn ? 'ETA' : 'ပြီးချိန်'} ${etaStr}` : ''}`
+          : (isEn ? '🎉 Daily Goal Met!' : '🎉 ယနေ့ ရည်မှန်းချက် ပြည့်ပါပြီ!');
       },
 
       // ---------- 2. TIMER VIEW & LOGIC ----------
@@ -4745,11 +3792,16 @@
         const songsTitle = isEn
           ? ('My Uploaded Songs (' + tracks.length + ')')
           : ('ကိုယ်ပိုင် သီချင်း/တီးလုံးများ (' + tracks.length + ')');
+        const sleepOpts = [0, 15, 30, 45, 60, 90].map(m =>
+          `<option value="${m}" class="bg-slate-900 text-white" ${this._musicSleepMinutes === m ? 'selected' : ''}>💤 ${m === 0 ? 'Off' : m + 'm'}</option>`
+        ).join('');
 
         return `
           <div class="max-w-3xl mx-auto space-y-4">
-            <div class="glass rounded-3xl p-5 sm:p-7 flex flex-col items-center gap-5 text-center">
-              <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+            <div class="glass rounded-3xl p-5 sm:p-7 flex flex-col items-center gap-5 text-center relative">
+              <button type="button" onclick="app.toggleZenFocus(true)" title="${isEn ? 'Fullscreen Focus Mode' : 'မျက်နှာပြင်အပြည့် အာရုံစိုက်ရန်'}" class="absolute top-4 right-4 px-3 py-1.5 rounded-xl glass hover:bg-emerald-500/20 text-[11px] font-bold">⛶ ${isEn ? 'Focus' : 'အပြည့်'}</button>
+
+              <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold pt-4 sm:pt-0">
                 <button type="button" onclick="app.setTimerMode('TODAY')" class="px-4 py-2.5 rounded-2xl border transition ${this.timerMode === 'TODAY'
                   ? 'bg-emerald-600 text-white border-emerald-500 shadow-lg'
                   : 'glass border-emerald-500/25 opacity-80 hover:opacity-100'}">
@@ -4786,6 +3838,7 @@
                   : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100'}">
                   🔆 ${isEn ? 'Screen Awake:' : 'Screen မပိတ်:'} ${this.state.wakeLockEnabled ? 'ON' : 'OFF'}
                 </button>
+                ${(this.state.pomodoroEnabled || this.getTodayPomodoroRounds() > 0) ? `<span id="timer-pomo-rounds" class="px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/35 tabular-nums">🍅 ${this.getTodayPomodoroRounds()}</span>` : ''}
               </div>
               <p id="timer-session-meta" class="hidden text-xs font-bold tabular-nums px-3.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25"></p>
 
@@ -4807,7 +3860,11 @@
                 </div>
               </button>
 
-              <p class="hidden lg:block text-[10px] opacity-55 font-semibold">${isEn ? 'Shortcut: press Space to Start / Pause • Alt+1..6 to switch tabs' : 'အမြန်ခလုတ်: Space ဖြင့် စတင်/ရပ် • Alt+1..6 ဖြင့် Tab ပြောင်း'}</p>
+              <div class="w-full max-w-md">
+                <input id="timer-session-note" type="text" maxlength="160" value="${escapeHtml(this._sessionDraftNote)}" oninput="app.onSessionDraftNoteInput(this.value)" placeholder="${isEn ? 'Optional session note (saved to timeline)...' : 'ဒီတစ်ကြိမ် မှတ်စု (မှတ်တမ်းထဲ သိမ်းပေးသည်)...'}" class="w-full px-3.5 py-2 rounded-2xl bg-black/15 border border-emerald-500/20 text-xs text-center outline-none focus:border-emerald-400">
+              </div>
+
+              <p class="hidden lg:block text-[10px] opacity-55 font-semibold">${isEn ? 'Shortcut: Space = Start/Pause • Esc = Exit Focus • Alt+1..6 = Switch Tabs' : 'အမြန်ခလုတ်: Space = စတင်/ရပ် • Esc = အပြည့်မှထွက် • Alt+1..6 = Tab ပြောင်း'}</p>
 
               <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs font-bold">
                 <button type="button" onclick="app.resetTimer()" class="px-5 py-2.5 rounded-2xl glass border border-emerald-500/25 hover:bg-emerald-500/15 transition">↺ ${isEn ? 'Reset' : 'ပြန်စမည်'}</button>
@@ -4818,9 +3875,11 @@
             <div class="glass rounded-3xl p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-bold text-sm">🎧 ${isEn ? 'Focus Sounds (Offline)' : 'နောက်ခံအသံများ (Offline)'}</h3>
-                <div class="flex items-center gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span id="music-sleep-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35 text-[10px] font-bold tabular-nums"></span>
+                  <select onchange="app.setMusicSleepTimer(this.value)" title="${isEn ? 'Audio Sleep Timer' : 'အသံ အလိုအလျောက်ပိတ်ချိန်'}" class="px-2 py-1 rounded-xl bg-black/20 border border-emerald-500/25 text-[11px] font-bold outline-none">${sleepOpts}</select>
                   <span>🔊</span>
-                  <input type="range" min="0" max="1" step="0.01" value="${this.state.soundVolume}" oninput="app.setSoundVolume(this.value)" class="w-24 sm:w-32">
+                  <input type="range" min="0" max="1" step="0.01" value="${this.state.soundVolume}" oninput="app.setSoundVolume(this.value)" class="w-24 sm:w-28">
                   <span id="sound-vol-pct" class="font-bold tabular-nums w-8 text-right">${Math.round(this.state.soundVolume * 100)}%</span>
                 </div>
               </div>
@@ -4892,6 +3951,57 @@
         this.setTimerPresetMinutes(m);
       },
 
+      onSessionDraftNoteInput(val) {
+        this._sessionDraftNote = String(val || '');
+        const zn = document.getElementById('zen-session-note');
+        if (zn) zn.textContent = this._sessionDraftNote;
+      },
+
+      toggleZenFocus(show = null) {
+        const next = show === null ? !this._zenMode : !!show;
+        this._zenMode = next;
+        const ov = document.getElementById('zen-focus-overlay');
+        if (!ov) return;
+        ov.classList.toggle('hidden', !next);
+        ov.classList.toggle('flex', next);
+        if (next) this.syncZenUI();
+        this.syncLiveBanner();
+        this.syncFloatingMusicBar();
+      },
+
+      syncZenUI() {
+        if (!this._zenMode) return;
+        const isEn = this.isEn();
+        const disp = document.getElementById('zen-timer-display');
+        const arc = document.getElementById('zen-ring-arc');
+        const st = document.getElementById('zen-status-text');
+        const btn = document.getElementById('zen-play-btn');
+        const lbl = document.getElementById('zen-mode-label');
+        const noteEl = document.getElementById('zen-session-note');
+        const clk = document.getElementById('zen-now-clock');
+        if (disp) disp.textContent = formatHHMMSS(this.timerRemainingSeconds);
+        if (arc) {
+          const circ = 2 * Math.PI * 112;
+          const total = Math.max(1, this.timerTotalSeconds);
+          const ratio = Math.max(0, Math.min(1, this.timerRemainingSeconds / total));
+          arc.style.strokeDashoffset = String(circ * (1 - ratio));
+        }
+        if (st) {
+          if (!this.timerRunning) st.textContent = isEn ? 'Tap to Start / Resume' : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်';
+          else if (this.timerPhase === 'break') st.textContent = isEn ? 'Resting (tap to pause)' : 'အနားယူနေသည် (နှိပ်၍ ရပ်)';
+          else st.textContent = isEn ? 'Focusing (tap to pause)' : 'စာကျက်နေသည် (နှိပ်၍ ရပ်)';
+        }
+        if (btn) btn.textContent = this.timerRunning ? (isEn ? '⏸ Pause' : '⏸ ခဏရပ်') : (isEn ? '▶ Start' : '▶ စတင်မည်');
+        if (lbl) {
+          const les = this.timerMode === 'LESSON' ? this.state.lessonsLog.find(l => l.id === this.activeLessonId) : null;
+          lbl.textContent = this.timerPhase === 'break'
+            ? (isEn ? '☕ Break' : '☕ အနားယူချိန်')
+            : (les ? `📖 ${les.title}` : (isEn ? '🎯 Focus Session' : '🎯 အာရုံစိုက် စာကျက်ချိန်'));
+        }
+        if (noteEl) noteEl.textContent = this._sessionDraftNote || '';
+        if (clk) clk.textContent = fmtMmtTime(Date.now());
+      },
+
       resetTimerDurationToCurrentMode() {
         this.timerPhase = 'focus';
         if (this.state.pomodoroEnabled) {
@@ -4942,6 +4052,7 @@
         this.timerRunning = true;
         this._sessionPeriod = this.currentPeriodKey();
         if (this.state.wakeLockEnabled) AppNative.keepScreenAwake(true);
+        if (this._timerInterval) clearInterval(this._timerInterval);
 
         this._timerInterval = setInterval(() => {
           if (!this.timerRunning) return;
@@ -4974,6 +4085,10 @@
             this.flushSessionLog();
             if (this.state.pomodoroEnabled) {
               if (this.timerPhase === 'focus') {
+                const tk = todayKey();
+                if (!this.state.pomodoroRoundsHistory) this.state.pomodoroRoundsHistory = {};
+                this.state.pomodoroRoundsHistory[tk] = (Number(this.state.pomodoroRoundsHistory[tk]) || 0) + 1;
+                this.save();
                 this.timerPhase = 'break';
                 this.timerTotalSeconds = this.state.pomodoroBreakMin * 60;
                 this.timerRemainingSeconds = this.timerTotalSeconds;
@@ -4989,6 +4104,7 @@
                 this.toast(this.isEn() ? 'Break done! Back to focus.' : 'အနားယူချိန် ပြည့်ပါပြီ! ပြန်စတင်ပါမည်။');
                 AppNative.notify('Study TRT', this.isEn() ? 'Break done! Back to focus.' : 'အနားယူချိန် ပြည့်ပါပြီ! ပြန်စတင်ပါမည်။');
               }
+              this.syncStatusPills();
               this.syncTimerUI();
             } else {
               this.pauseTimer();
@@ -5035,6 +4151,9 @@
             this.save();
           }
         }
+        this._sessionDraftNote = '';
+        const noteIn = document.getElementById('timer-session-note');
+        if (noteIn) noteIn.value = '';
         this.resetTimerDurationToCurrentMode();
         this.syncTimerUI();
         this.syncStatusPills();
@@ -5068,7 +4187,7 @@
           subjectName: subName,
           lessonId: les ? les.id : null,
           lessonTitle: les ? les.title : (this.timerMode === 'TODAY' ? (this.isEn() ? 'Daily Study' : 'ယနေ့ စာကျက်ချိန်') : subName),
-          note: '',
+          note: String(this._sessionDraftNote || '').trim(),
           seconds: secs,
           startedAt,
           endedAt
@@ -5159,6 +4278,9 @@
               : `🟢 ${startLbl} စတင် • ⏱ ${elapLbl} စာလုပ်နေ`;
           }
         }
+        const pr = document.getElementById('timer-pomo-rounds');
+        if (pr) pr.textContent = `🍅 ${this.getTodayPomodoroRounds()}`;
+        this.syncZenUI();
       },
 
       // ---------- Ambient Sounds & Custom Song Player ----------
@@ -5402,9 +4524,7 @@
       seekCustomSong(val) {
         if (!audio.customAudio || !Number.isFinite(audio.customAudio.duration) || audio.customAudio.duration <= 0) return;
         const pct = Math.max(0, Math.min(100, Number(val) || 0));
-        try {
-          audio.customAudio.currentTime = (pct / 100) * audio.customAudio.duration;
-        } catch (e) {}
+        try { audio.customAudio.currentTime = (pct / 100) * audio.customAudio.duration; } catch (e) {}
         this.syncCustomSongProgress();
       },
 
@@ -5473,7 +4593,7 @@
 
         const tracks = this.state.customTracks || [];
         const curTrack = tracks.find(t => t.id === audio.customTrackId) || null;
-        const show = !!curTrack && this.tab !== 'timer';
+        const show = !!curTrack && this.tab !== 'timer' && !this._zenMode;
         bar.classList.toggle('hidden', !show);
         if (!show) return;
 
@@ -5539,6 +4659,9 @@
         const periodCls = (p) => this.lessonPeriodFilter === p
           ? 'bg-teal-600 text-white border-teal-400 shadow'
           : 'glass border-emerald-500/20 opacity-80 hover:opacity-100';
+        const statusCls = (st) => this.lessonStatusFilter === st
+          ? 'bg-sky-600 text-white border-sky-400 shadow'
+          : 'glass border-emerald-500/20 opacity-80 hover:opacity-100';
 
         const periodChipsHtml = ['all', 'morning', 'afternoon', 'night'].map(p =>
           `<button type="button" onclick="app.setLessonPeriodFilter('${p}')" class="px-3 py-1.5 rounded-full border transition ${periodCls(p)}">${this.periodLabel(p)}</button>`
@@ -5566,7 +4689,13 @@
 
             <div id="lesson-cal-panel" class="${this.lessonViewMode === 'date' ? '' : 'hidden'}"></div>
             <div id="lesson-sub-chips" class="flex flex-wrap gap-1.5 text-xs font-bold"></div>
-            <div class="flex flex-wrap gap-1.5 text-xs font-bold">${periodChipsHtml}</div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+              ${periodChipsHtml}
+              <span class="w-px h-5 bg-emerald-500/20 mx-1"></span>
+              <button type="button" onclick="app.setLessonStatusFilter('all')" class="px-3 py-1.5 rounded-full border transition ${statusCls('all')}">${isEn ? 'All Status' : 'အကုန်'}</button>
+              <button type="button" onclick="app.setLessonStatusFilter('pending')" class="px-3 py-1.5 rounded-full border transition ${statusCls('pending')}">${isEn ? 'Pending' : 'မပြီးသေး'}</button>
+              <button type="button" onclick="app.setLessonStatusFilter('mastered')" class="px-3 py-1.5 rounded-full border transition ${statusCls('mastered')}">${isEn ? 'Mastered' : 'ပိုင်နိုင်ပြီး'}</button>
+            </div>
 
             <input type="search" value="${escapeHtml(this.lessonSearch)}" oninput="app.onLessonSearch(this.value)" placeholder="${isEn ? 'Search lesson title, chapter, number, or note...' : 'သင်ခန်းစာ၊ အခန်း၊ နံပါတ် သို့မဟုတ် မှတ်စု ရှာဖွေရန်...'}" class="w-full px-4 py-3 rounded-2xl glass border border-emerald-500/25 text-xs outline-none focus:border-emerald-400">
 
@@ -5587,19 +4716,18 @@
         this.switchTab('lessons');
       },
 
-      setLessonSubFilter(sub) {
-        this.lessonSubFilter = sub || 'All';
-        this.renderLessonsList();
-      },
+      setLessonSubFilter(sub) { this.lessonSubFilter = sub || 'All'; this.renderLessonsList(); },
+      setLessonPeriodFilter(period) { this.lessonPeriodFilter = period || 'all'; this.switchTab('lessons'); },
+      setLessonStatusFilter(st) { this.lessonStatusFilter = ['all', 'pending', 'mastered'].includes(st) ? st : 'all'; this.switchTab('lessons'); },
+      onLessonSearch(val) { this.lessonSearch = String(val || ''); this.renderLessonsList(); },
 
-      setLessonPeriodFilter(period) {
-        this.lessonPeriodFilter = period || 'all';
-        this.switchTab('lessons');
-      },
-
-      onLessonSearch(val) {
-        this.lessonSearch = String(val || '');
+      moveLessonToToday(id) {
+        const l = this.state.lessonsLog.find(x => x.id === id);
+        if (!l) return;
+        l.date = todayKey();
+        this.save();
         this.renderLessonsList();
+        this.toast(this.isEn() ? 'Moved lesson to today!' : 'သင်ခန်းစာကို ယနေ့သို့ ရွှေ့ပြီးပါပြီ!');
       },
 
       onLessonDateChange(dateStr) {
@@ -5724,6 +4852,8 @@
           .filter(l => {
             if (this.lessonSubFilter !== 'All' && l.subject !== this.lessonSubFilter) return false;
             if (this.lessonPeriodFilter !== 'all' && l.period !== this.lessonPeriodFilter) return false;
+            if (this.lessonStatusFilter === 'pending' && l.mastered) return false;
+            if (this.lessonStatusFilter === 'mastered' && !l.mastered) return false;
             if (q) {
               const hay = `${l.subject} ${l.chapter} ${l.number} ${l.title} ${l.note} ${l.date}`.toLowerCase();
               if (!hay.includes(q)) return false;
@@ -5764,6 +4894,9 @@
           const numBadge = l.number ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-500 dark:text-sky-300">${escapeHtml(l.number)}</span>` : '';
           const filesCount = (l.files || []).length;
           const filesBadge = filesCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-500 dark:text-teal-300">📎 ${filesCount}</span>` : '';
+          const moveTodayBtn = (l.date !== tk && !l.mastered)
+            ? `<button type="button" onclick="app.moveLessonToToday('${lid}')" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 hover:bg-sky-500/30">→ ${isEn ? 'Today' : 'ယနေ့'}</button>`
+            : '';
 
           let expandedHtml = '';
           if (isExp) {
@@ -5834,7 +4967,8 @@
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span class="opacity-70 tabular-nums">${pct}% • ${l.mastered ? (isEn ? 'Mastered' : 'ပိုင်နိုင်ပြီး') : (isEn ? 'In progress' : 'လေ့လာဆဲ')}</span>
-                <div class="flex items-center gap-1.5 font-bold">
+                <div class="flex flex-wrap items-center gap-1.5 font-bold">
+                  ${moveTodayBtn}
                   <button type="button" onclick="app.startLessonTimerQuick('${lid}')" class="px-3 py-1.5 rounded-xl ${isActive ? 'bg-amber-500 text-black' : 'bg-emerald-600/25 text-emerald-500 dark:text-emerald-300 border border-emerald-500/35'} tabular-nums hover:opacity-90 transition">${isActive ? '⏸' : '▶'} ${formatHHMMSS(l.studiedSeconds)}/${formatHHMMSS(l.targetSeconds)}</button>
                   <button type="button" onclick="app.addLessonQuickMinutes('${lid}', 5)" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 transition">+5m</button>
                 </div>
@@ -6234,23 +5368,9 @@
         `;
       },
 
-      setBadgeFilter(f) {
-        this.badgeFilter = f;
-        this.badgePage = 1;
-        this.switchTab('achievements');
-      },
-
-      onBadgeSearch(val) {
-        this.badgeSearch = String(val || '');
-        this.badgePage = 1;
-        this.renderAchievementsGrid();
-      },
-
-      setBadgePage(p) {
-        this.badgePage = Math.max(1, p);
-        this.renderAchievementsGrid();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      },
+      setBadgeFilter(f) { this.badgeFilter = f; this.badgePage = 1; this.switchTab('achievements'); },
+      onBadgeSearch(val) { this.badgeSearch = String(val || ''); this.badgePage = 1; this.renderAchievementsGrid(); },
+      setBadgePage(p) { this.badgePage = Math.max(1, p); this.renderAchievementsGrid(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
 
       renderAchievementsGrid() {
         const grid = document.getElementById('badges-grid');
@@ -6317,13 +5437,17 @@
         const compPct = totalLes > 0 ? Math.round((completed.length / totalLes) * 100) : 0;
         const activeDays = Object.values(this.state.dailySecondsHistory).filter(v => v > 0).length;
 
-        const weekDays = [];
+        const rangeDays = this.analyticsChartDays === 30 ? 30 : 7;
+        const chartDays = [];
         let maxDaySec = 3600;
-        for (let i = 6; i >= 0; i--) {
+        let bestDayObj = null;
+        for (let i = rangeDays - 1; i >= 0; i--) {
           const dk = todayKey(-i);
           const sec = Number(this.state.dailySecondsHistory[dk]) || 0;
           if (sec > maxDaySec) maxDaySec = sec;
-          weekDays.push({ dk, label: dk.slice(5), sec });
+          const obj = { dk, label: rangeDays === 7 ? dk.slice(5) : dk.slice(8), sec, idx: (rangeDays - 1) - i };
+          chartDays.push(obj);
+          if (sec > 0 && (!bestDayObj || sec > bestDayObj.sec)) bestDayObj = obj;
         }
 
         const subMap = {};
@@ -6348,6 +5472,8 @@
           periodSec[p] += Number(ses.seconds) || 0;
         }
         const sumPeriod = Math.max(1, periodSec.morning + periodSec.afternoon + periodSec.night);
+        const peakEntry = Object.entries(periodSec).sort((a, b) => b[1] - a[1])[0];
+        const peakLabel = (peakEntry && peakEntry[1] > 0) ? this.periodLabel(peakEntry[0]) : '—';
 
         const q = this.analyticsSearch.trim().toLowerCase();
         const filteredCompleted = completed.filter(l => {
@@ -6366,17 +5492,19 @@
         }
         const orderedSubs = Object.keys(grouped);
 
-        const weekBarsHtml = weekDays.map(d => {
+        const barsHtml = chartDays.map(d => {
           const hPct = d.sec > 0 ? Math.max(8, Math.round((d.sec / maxDaySec) * 100)) : 4;
-          return '<div class="flex flex-col items-center justify-end h-full gap-1.5" title="' + d.dk + ': ' + formatHHMMSS(d.sec) + '">'
-            + '<span class="text-[9px] sm:text-[10px] opacity-70 tabular-nums">' + fmtShortDur(d.sec, true) + '</span>'
+          const showLbl = rangeDays === 7 || d.idx % 5 === 0 || d.idx === rangeDays - 1;
+          return '<div class="flex-1 min-w-0 flex flex-col items-center justify-end h-full gap-1" title="' + d.dk + ': ' + formatHHMMSS(d.sec) + '">'
+            + (rangeDays === 7 ? '<span class="text-[9px] sm:text-[10px] opacity-70 tabular-nums">' + fmtShortDur(d.sec, true) + '</span>' : '')
             + '<div class="w-full max-w-[44px] h-28 bg-black/20 rounded-xl flex items-end overflow-hidden">'
-            + '<div class="w-full rounded-xl bg-gradient-to-t from-emerald-600 to-teal-400 transition-all" style="height:' + hPct + '%"></div>'
+            + '<div class="w-full rounded-md sm:rounded-xl bg-gradient-to-t from-emerald-600 to-teal-400 transition-all" style="height:' + hPct + '%"></div>'
             + '</div>'
-            + '<span class="text-[10px] font-bold opacity-80 tabular-nums">' + d.label + '</span></div>';
+            + '<span class="text-[9px] sm:text-[10px] font-bold opacity-80 tabular-nums h-3.5">' + (showLbl ? d.label : '') + '</span></div>';
         }).join('');
 
-        const subjectCardsHtml = Object.values(subMap).map(s => {
+        const subjectList = Object.values(subMap);
+        const subjectCardsHtml = subjectList.map((s, idx) => {
           const totSecSub = s.lessonSec + s.directSec;
           const pct = s.total > 0 ? Math.round((s.mastered / s.total) * 100) : 0;
           const active = this.analyticsSubFilter === s.name;
@@ -6384,7 +5512,7 @@
           const detailText = isEn
             ? ('Mastered: ' + s.mastered + ' (' + pct + '%) • Time: ' + Math.round(totSecSub / 60) + ' min')
             : ('ပိုင်နိုင်ပြီး: ' + s.mastered + ' (' + pct + '%) • စာကျက်ချိန်: ' + Math.round(totSecSub / 60) + ' မိနစ်');
-          return '<button type="button" onclick="app.selectAnalyticsSubject(\'' + escapeHtml(s.name) + '\')" class="text-left rounded-2xl p-4 bg-black/15 border transition hover:border-emerald-400/60 space-y-2 ' + subCls + '">'
+          return '<button type="button" data-an-sub="' + escapeHtml(s.name) + '" onclick="app.selectAnalyticsSubject(this.dataset.anSub)" class="text-left rounded-2xl p-4 bg-black/15 border transition hover:border-emerald-400/60 space-y-2 ' + subCls + '">'
             + '<div class="flex items-center justify-between gap-2">'
             + '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background:' + s.color + '">' + escapeHtml(s.name) + '</span>'
             + '<span class="text-[11px] font-bold text-emerald-400 tabular-nums">⏱ ' + fmtShortDur(totSecSub, isEn) + '</span></div>'
@@ -6406,13 +5534,15 @@
           ? (filteredCompleted.length + ' completed lesson(s) grouped by subject')
           : ('ဘာသာရပ်အလိုက် စုစည်းထားသော ကျက်ပြီးသင်ခန်းစာ ' + filteredCompleted.length + ' ခု');
 
-        const archiveSubChipsHtml = ['All', ...this.state.subjects.map(s => s.name)].map(s => {
-          const cls = this.analyticsSubFilter === s
-            ? 'bg-emerald-600 text-white border-emerald-500 shadow'
-            : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100';
-          const lbl = escapeHtml(s === 'All' ? (isEn ? 'All' : 'အားလုံး') : s);
-          return '<button type="button" onclick="app.setAnalyticsSubFilter(\'' + escapeHtml(s) + '\')" class="px-3 py-1.5 rounded-full border transition ' + cls + '">' + lbl + '</button>';
-        }).join('');
+        const archiveSubChipsHtml = [
+          `<button type="button" onclick="app.setAnalyticsSubFilter('All')" class="px-3 py-1.5 rounded-full border transition ${this.analyticsSubFilter === 'All' ? 'bg-emerald-600 text-white border-emerald-500 shadow' : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100'}">${isEn ? 'All' : 'အားလုံး'}</button>`,
+          ...this.state.subjects.map((s, idx) => {
+            const cls = this.analyticsSubFilter === s.name
+              ? 'bg-emerald-600 text-white border-emerald-500 shadow'
+              : 'bg-black/15 border-emerald-500/20 opacity-80 hover:opacity-100';
+            return `<button type="button" onclick="app.setAnalyticsSubFilterByIdx(${idx})" class="px-3 py-1.5 rounded-full border transition ${cls}">${escapeHtml(s.name)}</button>`;
+          })
+        ].join('');
 
         const groupedArchiveHtml = orderedSubs.length ? orderedSubs.map(subName => {
           const list = grouped[subName].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -6468,11 +5598,17 @@
             </div>
 
             <div class="glass rounded-3xl p-5 space-y-3">
-              <div>
-                <h3 class="font-bold text-base">📊 ${isEn ? 'Last 7 Days Study Time' : 'လွန်ခဲ့သော ၇ ရက် စာကျက်ချိန်'}</h3>
-                <p class="text-xs opacity-70">${isEn ? 'Hover any bar for exact HH:MM:SS total.' : 'အချိန်အတိအကျ ကြည့်ရန် Bar ပေါ် ထောက်ကြည့်နိုင်ပါသည်။'}</p>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-base">📊 ${isEn ? `Last ${rangeDays} Days Study Time` : `လွန်ခဲ့သော ${rangeDays} ရက် စာကျက်ချိန်`}</h3>
+                  <p class="text-[11px] opacity-70">${bestDayObj ? (isEn ? `Best day: ${bestDayObj.dk} (${formatHHMMSS(bestDayObj.sec)}) • Peak period: ${peakLabel}` : `အများဆုံးနေ့: ${bestDayObj.dk} (${formatHHMMSS(bestDayObj.sec)}) • အကောင်းဆုံးအချိန်: ${peakLabel}`) : (isEn ? 'Hover any bar for exact HH:MM:SS total.' : 'အချိန်အတိအကျ ကြည့်ရန် Bar ပေါ် ထောက်ကြည့်နိုင်ပါသည်။')}</p>
+                </div>
+                <div class="flex gap-1 text-xs font-bold">
+                  <button type="button" onclick="app.setAnalyticsChartRange(7)" class="px-3 py-1 rounded-xl ${rangeDays === 7 ? 'bg-emerald-600 text-white' : 'bg-black/20 opacity-75'}">7d</button>
+                  <button type="button" onclick="app.setAnalyticsChartRange(30)" class="px-3 py-1 rounded-xl ${rangeDays === 30 ? 'bg-emerald-600 text-white' : 'bg-black/20 opacity-75'}">30d</button>
+                </div>
               </div>
-              <div class="grid grid-cols-7 gap-2 items-end h-40 pt-2">${weekBarsHtml}</div>
+              <div class="flex items-end ${rangeDays === 30 ? 'gap-1' : 'gap-2'} h-40 pt-2">${barsHtml}</div>
             </div>
 
             <div class="glass rounded-3xl p-5 space-y-3">
@@ -6507,6 +5643,9 @@
           </div>
         `;
       },
+
+      setAnalyticsChartRange(days) { this.analyticsChartDays = days === 30 ? 30 : 7; this.switchTab('analytics'); },
+      setAnalyticsSubFilterByIdx(idx) { const s = this.state.subjects[idx]; if (s) this.setAnalyticsSubFilter(s.name); },
 
       getFilteredSessions() {
         const tk = todayKey();
@@ -6548,8 +5687,8 @@
         const subChipsHtml = [
           `<button type="button" onclick="app.setSessionSubFilter('All')" class="px-2.5 py-1 rounded-full border transition ${subChipCls('All')}">${isEn ? 'All Subjects' : 'ဘာသာအားလုံး'}</button>`,
           `<button type="button" onclick="app.setSessionSubFilter('__general__')" class="px-2.5 py-1 rounded-full border transition ${subChipCls('__general__')}">${isEn ? 'General' : 'အထွေထွေ'}</button>`,
-          ...this.state.subjects.map(s =>
-            `<button type="button" onclick="app.setSessionSubFilter('${escapeHtml(s.name)}')" class="px-2.5 py-1 rounded-full border transition ${subChipCls(s.name)}">${escapeHtml(s.name)}</button>`
+          ...this.state.subjects.map((s, idx) =>
+            `<button type="button" onclick="app.setSessionSubFilterByIdx(${idx})" class="px-2.5 py-1 rounded-full border transition ${subChipCls(s.name)}">${escapeHtml(s.name)}</button>`
           )
         ].join('');
 
@@ -6761,6 +5900,11 @@
         this.sessionSubFilter = sub;
         this.sessionShowLimit = 20;
         this.refreshSessionsSection();
+      },
+
+      setSessionSubFilterByIdx(idx) {
+        const s = this.state.subjects[idx];
+        if (s) this.setSessionSubFilter(s.name);
       },
 
       loadMoreSessions() {
@@ -7069,21 +6213,20 @@
         const removeBgBtnHtml = this.state.bgImage
           ? '<button type="button" onclick="app.removeWallpaper()" class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500/30">✕ ' + (isEn ? 'Remove' : 'ဖျက်မည်') + '</button>'
           : '';
-        const subjectsListHtml = this.state.subjects.map(s => {
+        const subjectsListHtml = this.state.subjects.map((s, idx) => {
           const delBtn = this.state.subjects.length > 1
-            ? '<button type="button" onclick="app.confirmDeleteSubject(\'' + escapeHtml(s.name) + '\')" class="text-rose-400 hover:text-rose-300 px-1">✕</button>'
+            ? '<button type="button" onclick="app.confirmDeleteSubjectByIdx(' + idx + ')" class="text-rose-400 hover:text-rose-300 px-1">✕</button>'
             : '';
-          return '<div class="flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-full bg-black/15 border border-emerald-500/20 font-bold">'
-            + '<span class="w-3 h-3 rounded-full" style="background:' + s.color + '"></span>'
-            + '<span>' + escapeHtml(s.name) + '</span>' + delBtn + '</div>';
+          return '<div class="flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full bg-black/15 border border-emerald-500/20 font-bold">'
+            + '<span class="w-3 h-3 rounded-full shrink-0" style="background:' + s.color + '"></span>'
+            + '<span>' + escapeHtml(s.name) + '</span>'
+            + '<button type="button" onclick="app.openEditSubjectModalByIdx(' + idx + ')" class="opacity-70 hover:opacity-100 text-[10px] px-0.5" title="Edit">✏️</button>'
+            + delBtn + '</div>';
         }).join('');
         const backupSummaryText = isEn
           ? (this.state.lessonsLog.length + ' lessons • ' + filesCount + ' files/images • ' + tracksCount + ' songs • Last Backup: ' + fmtMmtDateTime(this.state.lastBackupAt, true) + ' • Last Save Code: ' + fmtMmtDateTime(this.state.lastSaveCodeAt, true))
           : ('သင်ခန်းစာ ' + this.state.lessonsLog.length + ' ခု • ဖိုင်/ပုံ ' + filesCount + ' ခု • သီချင်း ' + tracksCount + ' ပုဒ် • နောက်ဆုံး Backup: ' + fmtMmtDateTime(this.state.lastBackupAt, false) + ' • နောက်ဆုံး Save Code: ' + fmtMmtDateTime(this.state.lastSaveCodeAt, false));
 
-        const nativeInstallSettingsBtn = (this._deferredInstallPrompt && !this._isStandaloneApp)
-          ? '<button type="button" onclick="app.triggerNativeInstall()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow hover:opacity-90">⚡ ' + (isEn ? 'Install App Now' : 'ယခု App သွင်းမည်') + '</button>'
-          : '';
         const creditIconHtml = this._appIcon192
           ? '<img src="' + this._appIcon192 + '" alt="Study TRT" class="w-11 h-11 rounded-2xl shadow shrink-0" />'
           : '<div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-xl shadow shrink-0">📚</div>';
@@ -7157,6 +6300,7 @@
                   ${removeBgBtnHtml}
                 </div>
               </div>
+              <p class="text-[10px] opacity-60">${isEn ? `Original palette: Background ${ORIGINAL_BG} • Sidebar ${ORIGINAL_SIDEBAR}` : `မူလအရောင်: Background ${ORIGINAL_BG} • ဘေးဘောင် ${ORIGINAL_SIDEBAR}`}</p>
             </div>
 
             <form onsubmit="app.saveGoalAndPomodoroSettings(event)" class="glass rounded-3xl p-5 space-y-4 text-xs">
@@ -7203,37 +6347,26 @@
               </form>
             </div>
 
-            <div class="glass rounded-3xl p-5 space-y-4 text-xs border border-teal-500/30">
-              <div>
-                <h3 class="font-bold text-base">📲 ${isEn ? 'Offline App, Updates & Install (v' + APP_VERSION + ')' : 'Offline App၊ Code Update နှင့် သွင်းယူရန် (v' + APP_VERSION + ')'}</h3>
-                <p class="opacity-75 mt-1 leading-relaxed">${isEn ? 'Study TRT opens instantly offline from cache. Only when you are online does it check GitHub/Render for new code updates — your lessons, notes, and songs are never erased by an update.' : 'Study TRT ကို Offline တွင် Cache ထဲမှ ချက်ချင်းဖွင့်သုံးနိုင်ပြီး Online ဖြစ်မှသာ GitHub/Render ပေါ်က Code အသစ်များကို စစ်ဆေး Update လုပ်ပေးပါသည်။ (Update လုပ်သော်လည်း သင်ခန်းစာ၊ မှတ်စုနှင့် သီချင်းများ မပျောက်ပါ)'}</p>
-              </div>
-              <div data-pwa-status-box>${this.renderPwaStatusHtml()}</div>
-              <div class="flex flex-wrap items-center gap-2 font-bold">
-                ${nativeInstallSettingsBtn}
-                <button type="button" onclick="app.checkForAppUpdate(true)" class="px-3.5 py-2.5 rounded-xl bg-sky-600 text-white shadow hover:opacity-90">🔄 ${isEn ? 'Check for Updates' : 'Update စစ်မည်'}</button>
-                <button type="button" onclick="app.warmOfflineCacheNow()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600/25 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-600/35">📥 ${isEn ? 'Save for Offline' : 'Offline အတွက် သိမ်းမည်'}</button>
-                <button type="button" onclick="app.downloadAppHtmlFile(true)" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 text-white shadow hover:opacity-90">⬇ ${isEn ? 'App (.html)' : 'App (.html)'}</button>
-                <button type="button" onclick="app.openInstallModal('laptop')" class="px-3 py-2.5 rounded-xl glass border border-emerald-500/30 hover:bg-emerald-500/15">💻 ${isEn ? 'Laptop' : 'Laptop'}</button>
-                <button type="button" onclick="app.openInstallModal('phone')" class="px-3 py-2.5 rounded-xl glass border border-teal-500/30 hover:bg-teal-500/15">📱 ${isEn ? 'Phone' : 'ဖုန်း'}</button>
-              </div>
-              <label class="flex items-center gap-2 font-bold cursor-pointer pt-2 border-t border-emerald-500/15">
-                <input type="checkbox" ${this.state.autoApplyUpdate ? 'checked' : ''} onchange="app.toggleAutoApplyUpdate(this.checked)" class="accent-sky-500 w-4 h-4">
-                <span>${isEn ? 'Auto-update when online (only when timer is stopped)' : 'Online ဖြစ်ချိန် အလိုအလျောက် Update လုပ်မည် (Timer ရပ်ချိန်မှ)'}</span>
-              </label>
-              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-emerald-500/15 font-bold">
-                <button type="button" onclick="app.downloadManifestJson()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">📄 manifest.json</button>
-                <button type="button" onclick="app.downloadServiceWorkerJs()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">⚙ sw.js (v${APP_VERSION})</button>
-                <button type="button" onclick="app.downloadAppIconPng(192)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-192.png</button>
-                <button type="button" onclick="app.downloadAppIconPng(512)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-512.png</button>
-              </div>
-              <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-emerald-500/15">
+            <div class="glass rounded-3xl p-5 space-y-3 text-xs">
+              <h3 class="font-bold text-base">⚙️ ${isEn ? 'Study Preferences' : 'စာကျက်ချိန် အထွေထွေ ဆက်တင်'}</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <label class="flex items-center gap-2 font-bold cursor-pointer">
                   <input type="checkbox" ${this.state.wakeLockEnabled ? 'checked' : ''} onchange="app.toggleWakeLockPref(this.checked)" class="accent-emerald-500 w-4 h-4">
                   <span>${isEn ? 'Keep screen awake while timer runs' : 'Timer Run နေချိန် Screen မပိတ်စေရန်'}</span>
                 </label>
-                <button type="button" onclick="app.enableAppNotifications()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold hover:bg-sky-500/30">🔔 ${isEn ? 'Enable Notifications' : 'Notification ဖွင့်မည်'}</button>
-                <button type="button" onclick="app.testAppNotification()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 font-bold hover:bg-emerald-500/20">${isEn ? 'Test Alert' : 'စမ်းသပ်မည်'}</button>
+                <label class="flex items-center gap-2 font-bold cursor-pointer">
+                  <input type="checkbox" ${this.state.tickEnabled ? 'checked' : ''} onchange="app.toggleTickSound()" class="accent-emerald-500 w-4 h-4">
+                  <span>${isEn ? 'Clock tick sound' : 'နာရီတစ်ချက်ချက် အသံ'}</span>
+                </label>
+                <label class="flex items-center gap-2 font-bold cursor-pointer">
+                  <input type="checkbox" ${this.state.backupRemindersEnabled !== false ? 'checked' : ''} onchange="app.toggleBackupReminders(this.checked)" class="accent-emerald-500 w-4 h-4">
+                  <span>${isEn ? '14-day backup reminder' : '၁၄ ရက် Backup သတိပေးချက်'}</span>
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-emerald-500/15 font-bold">
+                <button type="button" onclick="app.enableAppNotifications()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 hover:bg-sky-500/30">🔔 ${isEn ? 'Enable Notifications' : 'Notification ဖွင့်မည်'}</button>
+                <button type="button" onclick="app.testAppNotification()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🔊 ${isEn ? 'Test Chime' : 'အသံ စမ်းမည်'}</button>
+                <span id="set-storage-info" class="ml-auto text-[10px] font-normal opacity-65 tabular-nums"></span>
               </div>
             </div>
 
@@ -7265,7 +6398,7 @@
             <div class="glass rounded-3xl p-5 flex items-center gap-3.5 text-xs border border-emerald-500/25">
               ${creditIconHtml}
               <div class="min-w-0 space-y-0.5">
-                <p class="font-extrabold text-sm">Study TRT <span class="text-[11px] font-bold opacity-60">v${APP_VERSION}</span></p>
+                <p class="font-extrabold text-sm">Study TRT</p>
                 <p class="opacity-85 font-semibold">${isEn ? 'Built by Thu Ra Tun.' : 'Thu Ra Tun မှတည်ဆောက်ထားသည်။'}</p>
               </div>
             </div>
@@ -7316,14 +6449,64 @@
         this.toast(isEn ? `Added "${name}"!` : `“${name}” ထည့်ပြီးပါပြီ!`);
       },
 
-      confirmDeleteSubject(name) {
+      openEditSubjectModalByIdx(idx) {
+        const sub = this.state.subjects[idx];
+        if (!sub) return;
         const isEn = this.isEn();
-        if (this.state.subjects.length <= 1) return;
+        this.modal(`
+          <form onsubmit="app.saveEditedSubject(event, ${idx})" class="space-y-3.5 text-xs">
+            <h3 class="text-lg font-bold">✏️ ${isEn ? 'Edit Subject' : 'ဘာသာရပ် ပြင်မည်'}</h3>
+            <div class="flex items-center gap-2">
+              <input id="edit-sub-name" type="text" maxlength="30" required value="${escapeHtml(sub.name)}" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-black/20 border border-emerald-500/25 font-bold outline-none focus:border-emerald-400">
+              <input id="edit-sub-color" type="color" value="${escapeHtml(sub.color)}" class="w-11 h-10 rounded-xl border border-emerald-500/25 bg-transparent cursor-pointer">
+            </div>
+            <div class="flex justify-end gap-2 font-bold">
+              <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl glass">${isEn ? 'Cancel' : 'ပယ်ဖျက်မည်'}</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white shadow">${isEn ? 'Save' : 'သိမ်းမည်'}</button>
+            </div>
+          </form>
+        `);
+      },
+
+      saveEditedSubject(e, idx) {
+        e.preventDefault();
+        const isEn = this.isEn();
+        const sub = this.state.subjects[idx];
+        if (!sub) return;
+        const oldName = sub.name;
+        const newName = String(document.getElementById('edit-sub-name')?.value || '').trim();
+        const newColor = String(document.getElementById('edit-sub-color')?.value || sub.color);
+        if (!newName) return;
+        if (newName.toLowerCase() !== oldName.toLowerCase() && this.state.subjects.some(s => s.name.toLowerCase() === newName.toLowerCase())) {
+          return this.toast(isEn ? 'Subject name already exists' : 'ဘာသာရပ်နာမည် ထပ်နေပါသည်', 'warn');
+        }
+        sub.name = newName;
+        sub.color = /^#[0-9a-f]{6}$/i.test(newColor) ? newColor : sub.color;
+        if (newName !== oldName) {
+          for (const l of this.state.lessonsLog) if (l.subject === oldName) l.subject = newName;
+          for (const s of this.state.sessions) if (s.subjectName === oldName) s.subjectName = newName;
+          if (this.activeSubjectName === oldName) this.activeSubjectName = newName;
+          if (this.dashSubFilter === oldName) this.dashSubFilter = newName;
+          if (this.lessonSubFilter === oldName) this.lessonSubFilter = newName;
+          if (this.analyticsSubFilter === oldName) this.analyticsSubFilter = newName;
+          if (this.sessionSubFilter === oldName) this.sessionSubFilter = newName;
+        }
+        this.save();
+        this.closeModal();
+        this.switchTab('settings');
+        this.toast(isEn ? 'Subject updated!' : 'ဘာသာရပ် ပြင်ပြီးပါပြီ!');
+      },
+
+      confirmDeleteSubjectByIdx(idx) {
+        const sub = this.state.subjects[idx];
+        if (!sub || this.state.subjects.length <= 1) return;
+        const name = sub.name;
+        const isEn = this.isEn();
         this.confirmModal(
           isEn ? 'Remove subject?' : 'ဘာသာရပ် ဖျက်မည်လား?',
           isEn ? `Remove "${name}" from your subjects list?` : `“${name}” ကို ဘာသာရပ်စာရင်းမှ ဖယ်ရှားမည်လား?`,
           () => {
-            this.state.subjects = this.state.subjects.filter(s => s.name !== name);
+            this.state.subjects.splice(idx, 1);
             if (this.activeSubjectName === name) this.activeSubjectName = this.state.subjects[0].name;
             this.save();
             this.switchTab('settings');
@@ -7659,23 +6842,7 @@
       }
     };
 
-    // Listen for native PWA install prompt (Chrome / Edge on Laptop & Android)
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      app._deferredInstallPrompt = e;
-      app.syncInstallButtons();
-      if (app.tab === 'settings') app.switchTab('settings');
-    });
-
-    window.addEventListener('appinstalled', () => {
-      app._deferredInstallPrompt = null;
-      app._isStandaloneApp = true;
-      app.syncInstallButtons();
-      app.syncStatusPills();
-      app.toast(app.isEn() ? 'App installed successfully!' : 'App သွင်းယူပြီးပါပြီ!');
-    });
-
-    // Live Online / Offline detection (checks updates only when coming back online)
+    // Live Online / Offline indicator
     window.addEventListener('online', () => app.onNetworkStatusChange(true));
     window.addEventListener('offline', () => app.onNetworkStatusChange(false));
 
@@ -7687,22 +6854,21 @@
       } catch (e) {}
     });
 
-    // Re-acquire Wake Lock & gently check updates (throttled to every 5 mins) when returning online
+    // Re-acquire Wake Lock when returning to the tab
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        if (app.timerRunning && app.state.wakeLockEnabled) {
-          AppNative.keepScreenAwake(true);
-        }
-        if (AppNative.isOnline() && AppNative.isHttpOrigin() && (Date.now() - app._lastUpdateCheckAt) > 5 * 60 * 1000) {
-          app.checkForAppUpdate(false);
-        }
+      if (document.visibilityState === 'visible' && app.timerRunning && app.state.wakeLockEnabled) {
+        AppNative.keepScreenAwake(true);
       }
     });
 
-    // Helpful Laptop Keyboard Shortcuts (safely ignored while typing or when a modal is open)
+    // Laptop Keyboard Shortcuts (safely ignored while typing or when a modal is open)
     document.addEventListener('keydown', (e) => {
       const tag = String(e.target?.tagName || '').toUpperCase();
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+      if (e.key === 'Escape' && app._zenMode) {
+        app.toggleZenFocus(false);
+        return;
+      }
       const modalOpen = !document.getElementById('modal-root')?.classList.contains('hidden');
       if (modalOpen) {
         if (e.key === 'Escape') app.closeModal();
@@ -7733,3 +6899,4 @@
   </script>
 </body>
 </html>
+```
