@@ -2,8 +2,7 @@
 <html lang="my" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Study Sanctuary Pro</title>
+  <title>Study TRT</title>
   <!-- Mobile & Desktop Installable App (PWA) Meta Tags -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="manifest" href="./manifest.json" id="app-manifest-link" />
@@ -11,22 +10,24 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Study Sanctuary" />
+  <meta name="apple-mobile-web-app-title" content="Study TRT" />
   <link id="app-favicon" rel="icon" type="image/png" href="" />
   <link id="app-apple-icon" rel="apple-touch-icon" href="./icon-192.png" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'Padauk', 'Noto Sans Myanmar', 'system-ui', 'sans-serif']
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'Padauk', 'Noto Sans Myanmar', 'system-ui', 'sans-serif']
+            }
           }
         }
-      }
-    };
+      };
+    }
   </script>
   <!-- Clean Typography for English & Myanmar -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -159,6 +160,29 @@
       font-variant-numeric: tabular-nums;
     }
   </style>
+  <!-- Lightweight safety CSS if launched offline before Tailwind CDN was cached -->
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      if (typeof window.tailwind === 'undefined') {
+        var st = document.createElement('style');
+        st.id = 'offline-fallback-css';
+        st.textContent = [
+          '*, *::before, *::after { box-sizing: border-box; }',
+          'body { color: var(--text-color); background: var(--bg-color); font-size: 14px; line-height: 1.45; }',
+          'button, input, select, textarea { font: inherit; color: inherit; }',
+          'button { cursor: pointer; background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.35); border-radius: 12px; padding: 8px 12px; }',
+          'input, select, textarea { background: rgba(0,0,0,0.35); border: 1px solid rgba(16,185,129,0.3); border-radius: 10px; padding: 8px 10px; width: 100%; }',
+          '.hidden { display: none !important; }',
+          '.glass { border-radius: 18px; padding: 14px; margin-bottom: 12px; }',
+          '#app-sidebar { width: 220px; padding: 14px; overflow-y: auto; }',
+          '#app-main-wrap { margin-left: 230px; padding: 14px; }',
+          '#mobile-bottom-nav { display: none; }',
+          '@media (max-width: 900px) { #app-sidebar { transform: translateX(-100%); } #app-main-wrap { margin-left: 0; } #mobile-bottom-nav { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; bottom: 0; left: 0; right: 0; background: #0a241b; padding: 6px; gap: 4px; } }'
+        ].join('\n');
+        document.head.appendChild(st);
+      }
+    });
+  </script>
 </head>
 <body class="antialiased selection:bg-emerald-500/30">
   <!-- Background colour/wallpaper layer -->
@@ -180,8 +204,8 @@
               <span aria-hidden="true">📚</span>
             </div>
             <div class="sidebar-label min-w-0">
-              <h1 class="text-sm font-extrabold tracking-tight truncate">Study Sanctuary</h1>
-              <p class="text-[10px] opacity-65 font-semibold truncate">Pro Edition</p>
+              <h1 class="text-sm font-extrabold tracking-tight truncate">Study TRT</h1>
+              <p class="text-[10px] opacity-65 font-semibold truncate">by Thu Ra Tun • v2.0.0</p>
             </div>
           </button>
           <button type="button" onclick="app.closeMobileSidebar()" class="lg:hidden p-2 rounded-xl hover:bg-white/10 text-sm" aria-label="Close menu">✕</button>
@@ -191,7 +215,7 @@
         <nav id="sidebar-nav" class="space-y-1.5" aria-label="Main navigation"></nav>
       </div>
 
-      <!-- Sidebar Footer: App Download + Myanmar Clock + Collapse (NO Toggle Theme button) -->
+      <!-- Sidebar Footer: App Download + Myanmar Clock + Collapse -->
       <div class="space-y-2.5 pt-4 border-t border-emerald-500/15 mt-4">
         <button type="button" id="sidebar-install-btn" onclick="app.openInstallModal()" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600/25 to-teal-600/25 hover:from-emerald-600/40 hover:to-teal-600/40 border border-emerald-500/35 text-xs font-bold text-emerald-500 dark:text-emerald-300 transition">
           <span class="flex items-center gap-2 min-w-0">
@@ -234,8 +258,20 @@
             </div>
           </div>
 
-          <!-- Header Status Pills (No Toggle Theme button) -->
+          <!-- Header Status Pills (includes Live Online/Offline status) -->
           <div id="header-pills" class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] font-bold"></div>
+        </div>
+
+        <!-- App Update Available Banner (only shown when Online update is downloaded & waiting) -->
+        <div id="app-update-banner" class="hidden mt-2 glass rounded-2xl px-4 py-2.5 border border-sky-400/50 bg-sky-600/20 flex flex-wrap items-center justify-between gap-2 text-xs shadow-lg">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-base shrink-0">🔄</span>
+            <span id="app-update-text" class="font-bold truncate">Update အသစ် ရရှိပါပြီ!</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 font-bold">
+            <button type="button" id="app-update-now-btn" onclick="app.applyAppUpdateNow()" class="px-3.5 py-1.5 rounded-xl bg-sky-500 text-white shadow hover:opacity-90 transition">Update လုပ်မည်</button>
+            <button type="button" onclick="app.dismissUpdateBanner()" class="px-2.5 py-1.5 rounded-xl bg-black/20 hover:bg-black/30 transition">✕</button>
+          </div>
         </div>
 
         <!-- Live Studying Banner (visible when timer is running) -->
@@ -292,12 +328,13 @@
 
   <script>
     /* =====================================================================
-       STUDY SANCTUARY PRO — COMPLETE SELF-CONTAINED APPLICATION
+       STUDY TRT v2.0.0 — OFFLINE-FIRST APPLICATION WITH SAFE ONLINE UPDATES
        Storage keys preserved:
          localStorage: study_sanctuary_pro_clean_v5
          IndexedDB:    study_sanctuary_files_v1 (store: files)
        ===================================================================== */
 
+    const APP_VERSION = '2.0.0';
     const STORAGE_KEY = 'study_sanctuary_pro_clean_v5';
     const IDB_NAME = 'study_sanctuary_files_v1';
     const IDB_STORE = 'files';
@@ -335,7 +372,6 @@
       return `${y}-${m}-${d}`;
     }
 
-    // Add days to an existing YYYY-MM-DD date string safely
     function addDaysToKey(dateStr, days) {
       try {
         const base = new Date(`${dateStr}T12:00:00+06:30`).getTime();
@@ -418,7 +454,6 @@
       }
     }
 
-    // Format timestamp to exact Myanmar Standard Time (e.g. 09:15:00 AM)
     function fmtMmtTime(ts) {
       if (!ts) return '--:--:--';
       try {
@@ -434,7 +469,6 @@
       }
     }
 
-    // Format timestamp to 24-hour HH:MM:SS for HTML time inputs (Asia/Yangon)
     function fmtMmtTimeInput(ts) {
       try {
         const parts = new Intl.DateTimeFormat('en-GB', {
@@ -454,7 +488,6 @@
       }
     }
 
-    // Get YYYY-MM-DD key for any timestamp in Myanmar Standard Time
     function getMmtDateKeyFromTs(ts) {
       try {
         const parts = new Intl.DateTimeFormat('en-CA', {
@@ -472,13 +505,11 @@
       }
     }
 
-    // Seconds elapsed since midnight (Asia/Yangon) for 24h timeline bar placement
     function getMmtSecondsOfDay(ts) {
       const [h, m, s] = fmtMmtTimeInput(ts).split(':').map(n => Number(n) || 0);
       return h * 3600 + m * 60 + s;
     }
 
-    // Human-readable concise duration badge (e.g. "45 မိနစ်" / "1 နာရီ 15 မိနစ်" / "4 စက္ကန့်")
     function fmtDurWords(sec, isEn = false) {
       const s = Math.max(0, Math.floor(Number(sec) || 0));
       if (s < 60) return isEn ? `${s}s` : `${s} စက္ကန့်`;
@@ -489,7 +520,6 @@
       return isEn ? `${m} min` : `${m} မိနစ်`;
     }
 
-    // Determine whether a hex color is light so we pick readable text/card colors
     function isLightHex(hex) {
       const clean = String(hex || '').replace('#', '').trim();
       if (clean.length !== 6) return false;
@@ -509,7 +539,6 @@
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
-    // Chunk-safe base64 encoding/decoding for large audio backups
     function bytesToB64(bytes) {
       let binary = '';
       const chunkSize = 0x8000;
@@ -527,7 +556,6 @@
       return out;
     }
 
-    // Guess a playable audio MIME type from filename when browser omits file.type
     function guessAudioMime(fileName, rawType) {
       if (rawType && String(rawType).startsWith('audio/')) return String(rawType);
       const ext = String(fileName || '').split('.').pop().toLowerCase();
@@ -554,7 +582,6 @@
       });
     }
 
-    // Convert a base64 data URL into a Blob for reliable audio playback and seeking
     function dataUrlToBlob(dataUrl, fallbackType = 'audio/mpeg') {
       try {
         const str = String(dataUrl || '');
@@ -577,7 +604,6 @@
       }
     }
 
-    // Resize uploaded wallpapers/profile photos cleanly so localStorage stays healthy
     function resizeImageToDataUrl(file, maxDim = 1280, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -605,7 +631,6 @@
       });
     }
 
-    // iFrame-safe clipboard copy helper
     function copyTextFallback(text) {
       try {
         const ta = document.createElement('textarea');
@@ -630,7 +655,6 @@
       return `"${s}"`;
     }
 
-    // Draw a crisp cross-platform Study Sanctuary PNG App Icon (Laptop / Android / iOS)
     function generateAppIconDataUrl(size = 192) {
       try {
         const canvas = document.createElement('canvas');
@@ -639,7 +663,6 @@
         const ctx = canvas.getContext('2d');
         const r = size * 0.22;
 
-        // Rounded forest-green background
         const grad = ctx.createLinearGradient(0, 0, size, size);
         grad.addColorStop(0, '#0a241b');
         grad.addColorStop(1, '#04120e');
@@ -657,7 +680,6 @@
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Emerald border & soft inner glow
         ctx.save();
         ctx.clip();
         const sheen = ctx.createRadialGradient(size * 0.5, size * 0.35, size * 0.05, size * 0.5, size * 0.5, size * 0.65);
@@ -671,7 +693,6 @@
         ctx.lineWidth = Math.max(2, size * 0.028);
         ctx.stroke();
 
-        // Open book emblem (left & right pages)
         const cx = size * 0.5;
         const cy = size * 0.54;
         const pw = size * 0.28;
@@ -694,7 +715,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Subtle lines on pages
         ctx.strokeStyle = 'rgba(15, 118, 110, 0.38)';
         ctx.lineWidth = Math.max(1.5, size * 0.022);
         ctx.lineCap = 'round';
@@ -710,7 +730,6 @@
           ctx.stroke();
         }
 
-        // Emerald focus spark dot above book spine
         ctx.fillStyle = '#34d399';
         ctx.beginPath();
         ctx.arc(cx, size * 0.22, size * 0.068, 0, Math.PI * 2);
@@ -811,9 +830,12 @@
       }
     };
 
-    // ---------- Native PWA Capabilities Layer (AppNative) ----------
+    // ---------- Native Offline-First PWA & Safe Online Updater Layer ----------
     const AppNative = {
       wakeLock: null,
+      swReg: null,
+      _reloading: false,
+      _listenersBound: false,
 
       isStandalone() {
         return !!(
@@ -822,11 +844,167 @@
         );
       },
 
-      registerSW() {
-        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-          navigator.serviceWorker.register('./sw.js').catch((err) => {
-            console.warn('SW register skipped:', err && err.message ? err.message : err);
+      isOnline() {
+        return navigator.onLine !== false;
+      },
+
+      isHttpOrigin() {
+        return location.protocol === 'https:' || location.protocol === 'http:';
+      },
+
+      async sendSwMessage(msg, timeoutMs = 8000) {
+        if (!('serviceWorker' in navigator)) return null;
+        try {
+          const reg = this.swReg || await navigator.serviceWorker.getRegistration();
+          const worker = (reg && reg.active) || navigator.serviceWorker.controller || (reg && reg.waiting) || null;
+          if (!worker) return null;
+          return await new Promise((resolve) => {
+            const ch = new MessageChannel();
+            const timer = setTimeout(() => resolve(null), timeoutMs);
+            ch.port1.onmessage = (ev) => {
+              clearTimeout(timer);
+              resolve(ev.data || null);
+            };
+            try {
+              worker.postMessage(msg, [ch.port2]);
+            } catch (err) {
+              clearTimeout(timer);
+              resolve(null);
+            }
           });
+        } catch (e) {
+          return null;
+        }
+      },
+
+      registerSW(onUpdateReady) {
+        if (!('serviceWorker' in navigator) || !this.isHttpOrigin()) return;
+
+        if (!this._listenersBound) {
+          this._listenersBound = true;
+
+          // Reload safely when a new waiting SW finishes taking over (only after user/auto-update approves)
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (this._reloading) return;
+            if (app._pendingSwActivation) {
+              this._reloading = true;
+              app._pendingSwActivation = false;
+              try {
+                if (app.timerRunning) app.flushSessionLog();
+                app.save();
+              } catch (e) {}
+              window.location.reload();
+            }
+          });
+
+          // Messages sent from sw.js (e.g. background index.html update detected while online)
+          navigator.serviceWorker.addEventListener('message', (event) => {
+            const data = event.data || {};
+            if (data.type === 'CODE_UPDATED') {
+              if (typeof onUpdateReady === 'function') onUpdateReady('code', data.version || '');
+            }
+          });
+        }
+
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          this.swReg = reg;
+
+          // Waiting SW already ready from an earlier visit
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            if (typeof onUpdateReady === 'function') onUpdateReady('sw', '');
+          }
+
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                if (typeof onUpdateReady === 'function') onUpdateReady('sw', '');
+              }
+            });
+          });
+
+          // Silently check for updated code shortly after startup if online
+          if (this.isOnline()) {
+            setTimeout(() => {
+              reg.update().catch(() => {});
+              this.sendSwMessage({ type: 'CHECK_CODE_UPDATE' }, 9000).then((res) => {
+                if (res && res.status === 'updated' && typeof onUpdateReady === 'function') {
+                  onUpdateReady('code', res.version || '');
+                }
+              });
+            }, 3500);
+          }
+        }).catch((err) => {
+          console.warn('SW register skipped:', err && err.message ? err.message : err);
+        });
+      },
+
+      async checkForUpdates() {
+        if (!this.isHttpOrigin()) return { status: 'local_file' };
+        if (!this.isOnline()) return { status: 'offline' };
+        if (!('serviceWorker' in navigator)) return { status: 'unsupported' };
+        try {
+          const reg = this.swReg || await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update().catch(() => {});
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              return { status: 'sw_waiting' };
+            }
+          }
+          const res = await this.sendSwMessage({ type: 'CHECK_CODE_UPDATE' }, 10000);
+          if (res && res.status === 'updated') return { status: 'updated', version: res.version || '' };
+          if (res && res.status === 'offline') return { status: 'offline' };
+          return { status: 'up_to_date', version: (res && res.version) || APP_VERSION };
+        } catch (e) {
+          return { status: 'offline' };
+        }
+      },
+
+      async warmOfflineCache() {
+        if (!this.isHttpOrigin() || !this.isOnline()) return { ok: false, reason: 'offline' };
+        const res = await this.sendSwMessage({ type: 'WARM_CACHE' }, 20000);
+        if (res && res.ok) return res;
+        // Fallback direct caching if SW controller isn't active yet
+        if (typeof caches !== 'undefined') {
+          try {
+            const core = await caches.open('study-trt-core-v' + APP_VERSION);
+            const urls = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+            let cnt = 0;
+            for (const u of urls) {
+              try {
+                const r = await fetch(new Request(u, { cache: 'reload' }));
+                if (r && r.ok) { await core.put(u, r); cnt++; }
+              } catch (e) {}
+            }
+            return { ok: cnt > 0, count: cnt };
+          } catch (e) {}
+        }
+        return { ok: false, reason: 'error' };
+      },
+
+      async applyWaitingUpdate() {
+        if (this.swReg && this.swReg.waiting) {
+          this.swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          return true;
+        }
+        return false;
+      },
+
+      async getOfflineCacheCount() {
+        if (typeof caches === 'undefined') return 0;
+        try {
+          const keys = await caches.keys();
+          let total = 0;
+          for (const k of keys) {
+            if (!k.startsWith('study-trt-')) continue;
+            const c = await caches.open(k);
+            const list = await c.keys();
+            total += list.length;
+          }
+          return total;
+        } catch (e) {
+          return 0;
         }
       },
 
@@ -837,6 +1015,13 @@
           } catch (e) {
             return false;
           }
+        }
+        return false;
+      },
+
+      async isStoragePersisted() {
+        if (navigator.storage && navigator.storage.persisted) {
+          try { return await navigator.storage.persisted(); } catch (e) {}
         }
         return false;
       },
@@ -897,7 +1082,7 @@
         }
       },
 
-      updateMediaSession({ title, artist = 'Study Sanctuary Pro', onPlay, onPause, onPrev, onNext }) {
+      updateMediaSession({ title, artist = 'Study TRT', onPlay, onPause, onPrev, onNext }) {
         if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
         try {
           const iconUrl = generateAppIconDataUrl(192) || './icon-192.png';
@@ -927,12 +1112,11 @@
       ambientNodes: [],
       ambientTimers: [],
 
-      // Custom song <audio> element state
       customAudio: null,
       customTrackId: null,
       customObjectUrl: null,
       customPlaying: false,
-      repeatMode: 'all', // 'all' | 'one' | 'shuffle'
+      repeatMode: 'all',
 
       ensureCtx() {
         if (!this.ctx) {
@@ -1270,7 +1454,7 @@
       return {
         accountName: 'ကျောင်းသား',
         profileImage: '',
-        language: 'my', // 'my' | 'en'
+        language: 'my',
         bgColor: ORIGINAL_BG,
         bgImage: '',
         sidebarBgColor: ORIGINAL_SIDEBAR,
@@ -1285,6 +1469,7 @@
         pomodoroEnabled: false,
         tickEnabled: false,
         wakeLockEnabled: true,
+        autoApplyUpdate: false,
         subjects: defaultSubjects(),
         lessonsLog: [],
         sessions: [],
@@ -1309,20 +1494,17 @@
       const src = raw && typeof raw === 'object' ? raw : {};
       const tk = todayKey();
 
-      // Migrate older dailyGoalMinutes if present
       let goalSec = Number(src.dailyGoalSeconds);
       if (!Number.isFinite(goalSec) || goalSec <= 0) {
         const oldMin = Number(src.dailyGoalMinutes);
         goalSec = (Number.isFinite(oldMin) && oldMin > 0) ? Math.round(oldMin * 60) : def.dailyGoalSeconds;
       }
 
-      // Normalize targetDays & targetEndDate cleanly
       const tDays = Math.max(1, Math.min(3650, Math.round(Number(src.targetDays) || 56)));
       const tEnd = /^\d{4}-\d{2}-\d{2}$/.test(String(src.targetEndDate || ''))
         ? String(src.targetEndDate)
         : addDaysToKey(tk, tDays);
 
-      // Normalize dailySecondsHistory (migrate dailyMinutesHistory if present)
       const hist = {};
       if (src.dailyMinutesHistory && typeof src.dailyMinutesHistory === 'object') {
         for (const [k, v] of Object.entries(src.dailyMinutesHistory)) {
@@ -1413,7 +1595,6 @@
         ? bgColor
         : (/^#[0-9a-f]{6}$/i.test(String(src.sidebarBgColor || '')) ? String(src.sidebarBgColor) : ORIGINAL_SIDEBAR);
 
-      // Normalize per-date & pinned tasks (and migrate legacy dashboardTodos into today)
       const normalizeTodoItem = (t) => ({
         id: String(t.id || 'td_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
         text: String(t.text).trim(),
@@ -1465,6 +1646,7 @@
         pomodoroEnabled: !!src.pomodoroEnabled,
         tickEnabled: !!src.tickEnabled,
         wakeLockEnabled: src.wakeLockEnabled !== false,
+        autoApplyUpdate: !!src.autoApplyUpdate,
         subjects,
         lessonsLog,
         sessions,
@@ -1490,27 +1672,45 @@
       tab: 'dashboard',
       sidebarCollapsed: false,
 
-      // App Download / PWA state
+      // App Download / Offline-First PWA / Update state
       _deferredInstallPrompt: null,
       _isStandaloneApp: false,
-      _manifestObjectUrl: null,
       _installGuideTab: 'laptop',
       _appIcon192: '',
       _appIcon512: '',
+      _updateReadyKind: null, // 'sw' | 'code' | null
+      _updateReadyVersion: '',
+      _updateDismissed: false,
+      _pendingSwActivation: false,
+      _lastUpdateCheckAt: 0,
+      _pwaStatus: {
+        checked: false,
+        isHttp: true,
+        isHttps: false,
+        isOnline: true,
+        isInAppBrowser: false,
+        manifest: false,
+        sw: false,
+        icon192: false,
+        icon512: false,
+        cacheCount: 0,
+        persisted: false,
+        storageEst: null
+      },
 
       // Dashboard filters
       dashSubFilter: 'All',
       dashPeriodFilter: 'all',
-      dashNoteMode: 'note', // 'note' | 'task'
-      dashNoteDateScope: 'today', // 'today' | 'tomorrow' | 'date' | 'pinned'
+      dashNoteMode: 'note',
+      dashNoteDateScope: 'today',
       dashNoteSelectedDate: todayKey(),
-      dashTaskPeriodInput: '', // '' | 'morning' | 'afternoon' | 'night'
-      dashTaskPriorityInput: 'normal', // 'normal' | 'high'
-      dashTaskFilter: 'all', // 'all' | 'active' | 'done'
+      dashTaskPeriodInput: '',
+      dashTaskPriorityInput: 'normal',
+      dashTaskFilter: 'all',
       dashNoteHistorySearch: '',
 
       // Lessons filters & calendar
-      lessonViewMode: 'all', // 'all' | 'today' | 'tomorrow' | 'date'
+      lessonViewMode: 'all',
       lessonSubFilter: 'All',
       lessonPeriodFilter: 'all',
       lessonSearch: '',
@@ -1520,20 +1720,20 @@
       expandedLessons: new Set(),
 
       // Achievements filters
-      badgeFilter: 'all', // 'all' | 'unlocked' | 'locked' | 'minutes' | 'lessons'
+      badgeFilter: 'all',
       badgeSearch: '',
       badgePage: 1,
 
       // Analytics filters
       analyticsSubFilter: 'All',
       analyticsSearch: '',
-      sessionDateFilter: 'all', // 'all' | 'today' | 'yesterday' | 'date'
+      sessionDateFilter: 'all',
       sessionSelectedDate: todayKey(),
       sessionSubFilter: 'All',
       sessionShowLimit: 20,
 
       // Timer state
-      timerMode: 'TODAY', // 'TODAY' | 'LESSON'
+      timerMode: 'TODAY',
       activeDate: todayKey(),
       activePeriodFilter: 'all',
       activeSubjectName: 'Myanmar',
@@ -1542,7 +1742,7 @@
       timerTotalSeconds: 6 * 3600,
       timerRemainingSeconds: 6 * 3600,
       timerRunning: false,
-      timerPhase: 'focus', // 'focus' | 'break'
+      timerPhase: 'focus',
       _timerInterval: null,
       _sessionUnloggedSeconds: 0,
       _sessionStartedAt: null,
@@ -1607,13 +1807,147 @@
         this.resetTimerDurationToCurrentMode();
         this.applyTheme();
         this.setupPWA();
-        AppNative.registerSW();
+        AppNative.registerSW((kind, version) => this.onAppUpdateReady(kind, version));
         AppNative.requestPersistentStorage();
         this.renderNav();
         this.syncHeaderProfile();
         this.syncStatusPills();
         this.startClock();
         this.switchTab('dashboard');
+      },
+
+      // ---------- Online Update & Offline Status Handlers ----------
+      onNetworkStatusChange(isOnline) {
+        const isEn = this.isEn();
+        this.syncStatusPills();
+        if (this.tab === 'settings' || !document.getElementById('modal-root')?.classList.contains('hidden')) {
+          this.checkPwaReadiness();
+        }
+        if (isOnline) {
+          this.toast(isEn ? 'Back online — checking for updates...' : 'Online ပြန်ဖြစ်ပါပြီ — Update အသစ် စစ်နေသည်...');
+          this.checkForAppUpdate(false);
+        } else {
+          this.toast(
+            isEn ? 'Offline mode — Study TRT works fully from local cache.' : 'Offline Mode — စက်ထဲကနေ အပြည့်အစုံ ဆက်သုံးနိုင်ပါသည်။',
+            'warn'
+          );
+        }
+      },
+
+      onAppUpdateReady(kind, version = '') {
+        this._updateReadyKind = kind || 'code';
+        this._updateReadyVersion = version || APP_VERSION;
+        this._updateDismissed = false;
+
+        // If user opted in to auto-apply updates AND no timer is running, update seamlessly
+        if (this.state.autoApplyUpdate && !this.timerRunning && AppNative.isOnline()) {
+          this.toast(this.isEn() ? 'New update downloaded — reloading...' : 'Update အသစ် ဝင်လာပါပြီ — ပြန်ဖွင့်နေသည်...');
+          setTimeout(() => this.applyAppUpdateNow(), 900);
+          return;
+        }
+        this.syncUpdateBanner();
+        this.toast(
+          this.isEn()
+            ? 'New Study TRT update ready! Tap Update to apply.'
+            : 'Study TRT Update အသစ် ရောက်နေပါပြီ! Update နှိပ်ပြီး သုံးနိုင်ပါပြီ။'
+        );
+      },
+
+      syncUpdateBanner() {
+        const banner = document.getElementById('app-update-banner');
+        const txt = document.getElementById('app-update-text');
+        const btn = document.getElementById('app-update-now-btn');
+        if (!banner || !txt || !btn) return;
+        const isEn = this.isEn();
+        const show = !!this._updateReadyKind && !this._updateDismissed;
+        banner.classList.toggle('hidden', !show);
+        if (!show) return;
+        txt.textContent = isEn
+          ? 'New app update downloaded! Refresh to apply latest code (data stays safe).'
+          : 'Code Update အသစ် ဒေါင်းပြီးပါပြီ! ပြန်ဖွင့်ပြီး သုံးနိုင်ပါပြီ (ဒေတာ မပျောက်ပါ)။';
+        btn.textContent = isEn ? 'Update Now' : 'Update လုပ်မည်';
+      },
+
+      dismissUpdateBanner() {
+        this._updateDismissed = true;
+        this.syncUpdateBanner();
+      },
+
+      async applyAppUpdateNow() {
+        try {
+          if (this.timerRunning) this.flushSessionLog();
+          this.save();
+        } catch (e) {}
+        if (this._updateReadyKind === 'sw' && AppNative.swReg && AppNative.swReg.waiting) {
+          this._pendingSwActivation = true;
+          const sent = await AppNative.applyWaitingUpdate();
+          if (sent) {
+            setTimeout(() => window.location.reload(), 1200);
+            return;
+          }
+        }
+        window.location.reload();
+      },
+
+      async checkForAppUpdate(showUserToast = true) {
+        const isEn = this.isEn();
+        if (!AppNative.isHttpOrigin()) {
+          if (showUserToast) {
+            this.toast(isEn ? 'Standalone offline .html file does not auto-update.' : 'Standalone .html ဖိုင်သည် အလိုအလျောက် Update မစစ်နိုင်ပါ။', 'warn');
+          }
+          return;
+        }
+        if (!AppNative.isOnline()) {
+          if (showUserToast) {
+            this.toast(isEn ? 'You are offline. Updates run only when online.' : 'လက်ရှိ Offline ဖြစ်နေပါသည်။ Online ဖြစ်မှ Update စစ်နိုင်ပါမည်။', 'warn');
+          }
+          return;
+        }
+        this._lastUpdateCheckAt = Date.now();
+        if (showUserToast) {
+          this.toast(isEn ? 'Checking for updates...' : 'Update အသစ် စစ်ဆေးနေသည်...');
+        }
+        const res = await AppNative.checkForUpdates();
+        if (res.status === 'sw_waiting') {
+          this.onAppUpdateReady('sw', '');
+        } else if (res.status === 'updated') {
+          this.onAppUpdateReady('code', res.version || '');
+        } else if (res.status === 'offline') {
+          if (showUserToast) this.toast(isEn ? 'Could not reach server (offline).' : 'Server ချိတ်ဆက်၍ မရပါ (Offline)။', 'warn');
+        } else {
+          if (showUserToast) {
+            this.toast(isEn ? `Up to date (v${APP_VERSION})!` : `နောက်ဆုံးဗားရှင်း (v${APP_VERSION}) ဖြစ်ပြီးသားပါ!`);
+          }
+        }
+        this.checkPwaReadiness();
+      },
+
+      async warmOfflineCacheNow() {
+        const isEn = this.isEn();
+        if (!AppNative.isHttpOrigin()) {
+          return this.toast(isEn ? 'Already running as a standalone offline file.' : 'Offline .html ဖိုင်အဖြစ် သုံးနေပြီးသားပါ။');
+        }
+        if (!AppNative.isOnline()) {
+          return this.toast(isEn ? 'Connect to internet first to cache app files.' : 'Offline အတွက် ဖိုင်များသိမ်းရန် အင်တာနက် အရင်ဖွင့်ပါ။', 'warn');
+        }
+        this.toast(isEn ? 'Saving app & styles for offline use...' : 'Offline သုံးရန် App နှင့် ဒီဇိုင်းဖိုင်များ သိမ်းနေသည်...');
+        const res = await AppNative.warmOfflineCache();
+        await this.checkPwaReadiness();
+        if (res && res.ok) {
+          this.toast(isEn ? 'Saved for offline use!' : 'Offline အသုံးပြုရန် အပြည့်အစုံ သိမ်းပြီးပါပြီ!');
+        } else {
+          this.toast(isEn ? 'Could not cache all files yet. Refresh once online.' : 'ဖိုင်အားလုံး မသိမ်းနိုင်သေးပါ။ Online ဖြစ်ချိန် Refresh တစ်ကြိမ်လုပ်ပါ။', 'warn');
+        }
+      },
+
+      toggleAutoApplyUpdate(checked) {
+        this.state.autoApplyUpdate = !!checked;
+        this.save();
+        this.toast(
+          this.isEn()
+            ? (checked ? 'Auto-update enabled (when timer is stopped)' : 'Manual update confirmation enabled')
+            : (checked ? 'Auto-update ဖွင့်ပြီးပါပြီ (Timer ရပ်ချိန်မှ)' : 'Update အတွက် အတည်ပြုမေးမြန်းမည်')
+        );
       },
 
       downloadAppIconPng(size = 512) {
@@ -1631,13 +1965,14 @@
       downloadManifestJson() {
         const manifest = {
           id: './',
-          name: 'Study Sanctuary Pro',
-          short_name: 'Study Sanctuary',
-          description: 'Offline-first bilingual study tracker, timer, lessons and notes app',
+          name: 'Study TRT',
+          short_name: 'Study TRT',
+          description: 'Study TRT — Offline-first bilingual study tracker, timer, lessons and notes app by Thu Ra Tun',
           start_url: './',
           scope: './',
           display: 'standalone',
           orientation: 'any',
+          prefer_related_applications: false,
           background_color: this.state.bgColor || ORIGINAL_BG,
           theme_color: this.state.syncColors ? (this.state.bgColor || ORIGINAL_BG) : (this.state.sidebarBgColor || ORIGINAL_SIDEBAR),
           lang: this.state.language || 'my',
@@ -1656,68 +1991,219 @@
         this.toast(this.isEn() ? 'manifest.json downloaded!' : 'manifest.json ဒေါင်းလုဒ်ပြီးပါပြီ!');
       },
 
+      // Offline-First Service Worker (caches app + Tailwind/Fonts; updates safely only when online)
       downloadServiceWorkerJs() {
-        const swCode = `const CACHE_NAME = 'study-sanctuary-pro-v1';
-const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)))
-    )
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const reqUrl = new URL(event.request.url);
-  if (reqUrl.origin !== self.location.origin) return;
-
-  if (event.request.mode === 'navigate' || (event.request.headers.get('accept') || '').includes('text/html')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((res) => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return res;
-      });
-    })
-  );
-});`;
+        const swLines = [
+          "/* Study TRT Offline-First Service Worker (v" + APP_VERSION + ") */",
+          "const APP_VERSION = '" + APP_VERSION + "';",
+          "const CACHE_NAME = 'study-trt-core-v' + APP_VERSION;",
+          "const RUNTIME_CACHE = 'study-trt-runtime-v' + APP_VERSION;",
+          "const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];",
+          "const EXTERNAL_ASSETS = [",
+          "  'https://cdn.tailwindcss.com',",
+          "  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap'",
+          "];",
+          "",
+          "function isValidAppHtml(text) {",
+          "  return !!(text && text.indexOf('id=\"app-sidebar\"') !== -1 && text.indexOf('</html>') !== -1);",
+          "}",
+          "",
+          "async function warmAllCaches() {",
+          "  const core = await caches.open(CACHE_NAME);",
+          "  let coreOk = 0;",
+          "  await Promise.allSettled(CORE_ASSETS.map(async function (url) {",
+          "    try {",
+          "      const res = await fetch(new Request(url, { cache: 'reload' }));",
+          "      if (res && res.ok) {",
+          "        if (url === './' || url === './index.html') {",
+          "          const t = await res.clone().text();",
+          "          if (!isValidAppHtml(t)) return;",
+          "        }",
+          "        await core.put(url, res);",
+          "        coreOk++;",
+          "      }",
+          "    } catch (e) {}",
+          "  }));",
+          "  const rt = await caches.open(RUNTIME_CACHE);",
+          "  let rtOk = 0;",
+          "  await Promise.allSettled(EXTERNAL_ASSETS.map(async function (url) {",
+          "    try {",
+          "      const res = await fetch(url, { mode: 'no-cors' });",
+          "      if (res && (res.ok || res.type === 'opaque')) {",
+          "        await rt.put(url, res);",
+          "        rtOk++;",
+          "      }",
+          "    } catch (e) {}",
+          "  }));",
+          "  return { ok: coreOk > 0, coreOk: coreOk, rtOk: rtOk, version: APP_VERSION };",
+          "}",
+          "",
+          "async function checkIndexUpdate() {",
+          "  try {",
+          "    const res = await fetch(new Request('./index.html', { cache: 'no-store' }));",
+          "    if (!res || !res.ok) return { status: 'offline' };",
+          "    const newText = await res.clone().text();",
+          "    if (!isValidAppHtml(newText)) return { status: 'up_to_date', version: APP_VERSION };",
+          "    const cache = await caches.open(CACHE_NAME);",
+          "    const oldRes = await cache.match('./index.html');",
+          "    const oldText = oldRes ? await oldRes.text() : '';",
+          "    if (!oldText) {",
+          "      await cache.put('./index.html', res.clone());",
+          "      await cache.put('./', res.clone());",
+          "      return { status: 'up_to_date', version: APP_VERSION };",
+          "    }",
+          "    if (oldText !== newText) {",
+          "      await cache.put('./index.html', res.clone());",
+          "      await cache.put('./', res.clone());",
+          "      const clients = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });",
+          "      clients.forEach(function (c) {",
+          "        c.postMessage({ type: 'CODE_UPDATED', version: APP_VERSION });",
+          "      });",
+          "      return { status: 'updated', version: APP_VERSION };",
+          "    }",
+          "    return { status: 'up_to_date', version: APP_VERSION };",
+          "  } catch (e) {",
+          "    return { status: 'offline' };",
+          "  }",
+          "}",
+          "",
+          "self.addEventListener('install', function (event) {",
+          "  event.waitUntil((async function () {",
+          "    await warmAllCaches();",
+          "    if (!self.registration.active) await self.skipWaiting();",
+          "  })());",
+          "});",
+          "",
+          "self.addEventListener('activate', function (event) {",
+          "  event.waitUntil((async function () {",
+          "    const keys = await caches.keys();",
+          "    await Promise.all(keys.filter(function (k) {",
+          "      return k.startsWith('study-trt-') && k !== CACHE_NAME && k !== RUNTIME_CACHE;",
+          "    }).map(function (k) {",
+          "      return caches.delete(k);",
+          "    }));",
+          "    await self.clients.claim();",
+          "  })());",
+          "});",
+          "",
+          "self.addEventListener('message', function (event) {",
+          "  const data = event.data || {};",
+          "  const port = event.ports && event.ports[0];",
+          "  if (data.type === 'SKIP_WAITING') {",
+          "    self.skipWaiting();",
+          "    return;",
+          "  }",
+          "  if (data.type === 'CHECK_CODE_UPDATE') {",
+          "    event.waitUntil(checkIndexUpdate().then(function (res) {",
+          "      if (port) port.postMessage(res);",
+          "    }));",
+          "    return;",
+          "  }",
+          "  if (data.type === 'WARM_CACHE') {",
+          "    event.waitUntil(warmAllCaches().then(function (res) {",
+          "      if (port) port.postMessage(res);",
+          "    }));",
+          "    return;",
+          "  }",
+          "  if (data.type === 'GET_STATUS') {",
+          "    event.waitUntil((async function () {",
+          "      const c1 = await caches.open(CACHE_NAME);",
+          "      const c2 = await caches.open(RUNTIME_CACHE);",
+          "      const k1 = await c1.keys();",
+          "      const k2 = await c2.keys();",
+          "      if (port) port.postMessage({ version: APP_VERSION, count: k1.length + k2.length });",
+          "    })());",
+          "  }",
+          "});",
+          "",
+          "self.addEventListener('fetch', function (event) {",
+          "  const req = event.request;",
+          "  if (req.method !== 'GET') return;",
+          "  const url = new URL(req.url);",
+          "  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;",
+          "",
+          "  // Always check the latest sw.js directly when online",
+          "  if (url.origin === self.location.origin && url.pathname.endsWith('/sw.js')) return;",
+          "",
+          "  // Offline-First for app shell HTML; background-check updates when online",
+          "  const isHtmlNav = url.origin === self.location.origin && (",
+          "    req.mode === 'navigate' ||",
+          "    url.pathname.endsWith('/') ||",
+          "    url.pathname.endsWith('/index.html')",
+          "  );",
+          "  if (isHtmlNav) {",
+          "    event.respondWith((async function () {",
+          "      const cache = await caches.open(CACHE_NAME);",
+          "      const cached = (await cache.match('./index.html')) || (await cache.match('./'));",
+          "      if (cached) {",
+          "        event.waitUntil(checkIndexUpdate());",
+          "        return cached;",
+          "      }",
+          "      try {",
+          "        const fresh = await fetch(req);",
+          "        if (fresh && fresh.ok) {",
+          "          const t = await fresh.clone().text();",
+          "          if (isValidAppHtml(t)) {",
+          "            await cache.put('./index.html', fresh.clone());",
+          "            await cache.put('./', fresh.clone());",
+          "          }",
+          "        }",
+          "        return fresh;",
+          "      } catch (e) {",
+          "        return new Response('Offline — open once while online to cache Study TRT.', { status: 503 });",
+          "      }",
+          "    })());",
+          "    return;",
+          "  }",
+          "",
+          "  // Cache-First with silent background refresh for same-origin static files (manifest, icons)",
+          "  if (url.origin === self.location.origin) {",
+          "    event.respondWith((async function () {",
+          "      const cache = await caches.open(CACHE_NAME);",
+          "      const cached = await cache.match(req);",
+          "      if (cached) {",
+          "        event.waitUntil(fetch(req).then(function (r) {",
+          "          if (r && r.ok) return cache.put(req, r);",
+          "        }).catch(function () {}));",
+          "        return cached;",
+          "      }",
+          "      const fresh = await fetch(req);",
+          "      if (fresh && fresh.ok) await cache.put(req, fresh.clone());",
+          "      return fresh;",
+          "    })());",
+          "    return;",
+          "  }",
+          "",
+          "  // Cache-First for Tailwind CDN & Google Fonts so offline design stays intact",
+          "  const isDesignCdn = url.hostname === 'cdn.tailwindcss.com' ||",
+          "    url.hostname === 'fonts.googleapis.com' ||",
+          "    url.hostname === 'fonts.gstatic.com';",
+          "  if (isDesignCdn) {",
+          "    event.respondWith((async function () {",
+          "      const rt = await caches.open(RUNTIME_CACHE);",
+          "      const cached = await rt.match(req);",
+          "      if (cached) return cached;",
+          "      try {",
+          "        const fresh = await fetch(req, { mode: 'no-cors' });",
+          "        if (fresh && (fresh.ok || fresh.type === 'opaque')) {",
+          "          await rt.put(req, fresh.clone());",
+          "        }",
+          "        return fresh;",
+          "      } catch (e) {",
+          "        return new Response('', { status: 200 });",
+          "      }",
+          "    })());",
+          "  }",
+          "});"
+        ];
+        const swCode = swLines.join('\n');
         const blob = new Blob([swCode], { type: 'application/javascript;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = 'sw.js';
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-        this.toast(this.isEn() ? 'sw.js downloaded!' : 'sw.js ဒေါင်းလုဒ်ပြီးပါပြီ!');
+        this.toast(this.isEn() ? 'sw.js (Offline-First v2.0.0) downloaded!' : 'sw.js (Offline-First v2.0.0) ဒေါင်းလုဒ်ပြီးပါပြီ!');
       },
 
       async toggleWakeLockPref(checked) {
@@ -1736,7 +2222,7 @@ self.addEventListener('fetch', (event) => {
         const res = await AppNative.requestNotifyPermission();
         if (res === 'granted') {
           this.toast(isEn ? 'Notifications enabled!' : 'Notification ဖွင့်ပြီးပါပြီ!');
-          AppNative.notify('Study Sanctuary Pro', isEn ? 'Timer notifications are ready!' : 'Timer Notification အဆင်သင့်ဖြစ်ပါပြီ!');
+          AppNative.notify('Study TRT', isEn ? 'Timer notifications are ready!' : 'Timer Notification အဆင်သင့်ဖြစ်ပါပြီ!');
         } else if (res === 'unsupported') {
           this.toast(isEn ? 'Notifications not supported in this browser.' : 'ဤ Browser တွင် Notification မထောက်ပံ့ပါ။', 'warn');
         } else {
@@ -1749,7 +2235,7 @@ self.addEventListener('fetch', (event) => {
         if (!('Notification' in window) || Notification.permission !== 'granted') {
           return this.enableAppNotifications();
         }
-        AppNative.notify('Study Sanctuary Pro', isEn ? 'Focus session complete! Great work.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အလွန်ကောင်းပါတယ်။');
+        AppNative.notify('Study TRT', isEn ? 'Focus session complete! Great work.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အလွန်ကောင်းပါတယ်။');
       },
 
       load() {
@@ -1788,6 +2274,7 @@ self.addEventListener('fetch', (event) => {
         const isChromeOS = /CrOS/i.test(ua);
         const isLinux = /Linux/i.test(ua) && !isAndroid;
         const isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
+        const isInAppBrowser = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|MicroMessenger|TikTok/i.test(ua);
         let osLabel = 'Laptop / PC';
         if (isIOS) osLabel = 'iPhone / iPad (iOS)';
         else if (isAndroid) osLabel = 'Android';
@@ -1795,7 +2282,7 @@ self.addEventListener('fetch', (event) => {
         else if (isMac) osLabel = 'macOS';
         else if (isChromeOS) osLabel = 'Chromebook';
         else if (isLinux) osLabel = 'Linux';
-        return { isMobile, isIOS, isAndroid, isWindows, isMac, isChromeOS, isLinux, osLabel };
+        return { isMobile, isIOS, isAndroid, isWindows, isMac, isChromeOS, isLinux, isInAppBrowser, osLabel };
       },
 
       setupPWA() {
@@ -1811,35 +2298,160 @@ self.addEventListener('fetch', (event) => {
 
       refreshWebManifest() {
         try {
-          const isHttp = location.protocol === 'https:' || location.protocol === 'http:';
-          if (!isHttp) return;
-          const oldLink = document.getElementById('app-manifest-link');
-          if (oldLink) oldLink.remove();
-          if (this._manifestObjectUrl) {
-            try { URL.revokeObjectURL(this._manifestObjectUrl); } catch (e) {}
-            this._manifestObjectUrl = null;
+          if (!AppNative.isHttpOrigin()) return;
+          let link = document.getElementById('app-manifest-link');
+          if (!link) {
+            link = document.createElement('link');
+            link.id = 'app-manifest-link';
+            link.rel = 'manifest';
+            document.head.appendChild(link);
           }
-          const manifest = {
-            name: 'Study Sanctuary Pro',
-            short_name: 'Study Sanctuary',
-            description: 'Offline-friendly study planner, focus timer, lessons tracker, notes & songs.',
-            start_url: location.href,
-            display: 'standalone',
-            background_color: this.state.bgColor || ORIGINAL_BG,
-            theme_color: this.state.syncColors ? (this.state.bgColor || ORIGINAL_BG) : (this.state.sidebarBgColor || ORIGINAL_SIDEBAR),
-            icons: [
-              ...(this._appIcon192 ? [{ src: this._appIcon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }] : []),
-              ...(this._appIcon512 ? [{ src: this._appIcon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] : [])
-            ]
-          };
-          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-          this._manifestObjectUrl = URL.createObjectURL(blob);
-          const link = document.createElement('link');
-          link.id = 'app-manifest-link';
-          link.rel = 'manifest';
-          link.href = this._manifestObjectUrl;
-          document.head.appendChild(link);
+          if (link.getAttribute('href') !== './manifest.json') {
+            link.setAttribute('href', './manifest.json');
+          }
         } catch (e) {}
+      },
+
+      async checkPwaReadiness() {
+        const plat = this.detectPlatformInfo();
+        const isHttp = AppNative.isHttpOrigin();
+        const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        const isOnline = AppNative.isOnline();
+
+        const [cacheCount, persisted, storageEst] = await Promise.all([
+          AppNative.getOfflineCacheCount(),
+          AppNative.isStoragePersisted(),
+          AppNative.getStorageEstimate()
+        ]);
+
+        const status = {
+          checked: true,
+          isHttp,
+          isHttps,
+          isOnline,
+          isInAppBrowser: plat.isInAppBrowser,
+          manifest: false,
+          sw: false,
+          icon192: false,
+          icon512: false,
+          cacheCount,
+          persisted,
+          storageEst
+        };
+
+        if (isHttp) {
+          const checkFile = async (url, expect) => {
+            // Check CacheStorage first when offline so cached files show green ✓ accurately
+            if (!isOnline && typeof caches !== 'undefined') {
+              try {
+                const hit = await caches.match(url);
+                return !!hit;
+              } catch (e) {
+                return false;
+              }
+            }
+            try {
+              const res = await fetch(url, { cache: 'no-store' });
+              if (!res.ok) return false;
+              const ct = String(res.headers.get('content-type') || '').toLowerCase();
+              if (expect === 'image') return ct.includes('image/') && !ct.includes('text/html');
+              if (expect === 'manifest') {
+                if (ct.includes('text/html')) return false;
+                const data = await res.clone().json().catch(() => null);
+                return !!(data && data.name && data.start_url && Array.isArray(data.icons) && data.icons.length > 0);
+              }
+              if (expect === 'sw') {
+                if (ct.includes('text/html')) return false;
+                const txt = await res.clone().text().catch(() => '');
+                return txt.includes('fetch') || txt.includes('addEventListener');
+              }
+              return true;
+            } catch (e) {
+              // Fallback to cache check if fetch threw while network dropped
+              if (typeof caches !== 'undefined') {
+                try { return !!(await caches.match(url)); } catch (err) {}
+              }
+              return false;
+            }
+          };
+
+          const [manifestOk, swOk, icon192Ok, icon512Ok] = await Promise.all([
+            checkFile('./manifest.json', 'manifest'),
+            checkFile('./sw.js', 'sw'),
+            checkFile('./icon-192.png', 'image'),
+            checkFile('./icon-512.png', 'image')
+          ]);
+          status.manifest = manifestOk;
+          status.sw = swOk;
+          status.icon192 = icon192Ok;
+          status.icon512 = icon512Ok;
+        }
+
+        this._pwaStatus = status;
+        const html = this.renderPwaStatusHtml();
+        document.querySelectorAll('[data-pwa-status-box]').forEach(el => {
+          el.innerHTML = html;
+        });
+        return status;
+      },
+
+      renderPwaStatusHtml() {
+        const isEn = this.isEn();
+        const st = this._pwaStatus || {};
+        if (!st.checked) {
+          return '<p class="text-[11px] opacity-70">' + (isEn ? 'Checking Offline App (PWA) status...' : 'Offline App (PWA) အခြေအနေ စစ်ဆေးနေသည်...') + '</p>';
+        }
+        if (!st.isHttp) {
+          return '<div class="rounded-2xl p-3 bg-black/20 border border-emerald-500/25 space-y-1.5 text-[11px]">'
+            + '<p class="font-bold text-emerald-400">✓ ' + (isEn ? 'Running as Standalone Offline File (.html)' : 'Offline App ဖိုင် (.html) အဖြစ် အသုံးပြုနေပါသည်') + '</p>'
+            + '<p class="opacity-75">' + (isEn ? 'Version: v' + APP_VERSION + ' • All data stays stored locally on this device.' : 'ဗားရှင်း: v' + APP_VERSION + ' • ဒေတာအားလုံး စက်ထဲတွင်သာ သိမ်းဆည်းထားပါသည်။') + '</p>'
+            + '</div>';
+        }
+        const badge = (ok, label, warnStyle = false) => {
+          const cls = ok
+            ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/35'
+            : (warnStyle ? 'bg-amber-500/20 text-amber-400 border-amber-500/35' : 'bg-rose-500/15 text-rose-400 border-rose-500/35');
+          const mark = ok ? '✓ ' : (warnStyle ? '● ' : '✗ ');
+          return '<span class="px-2 py-0.5 rounded-lg border text-[10px] font-bold ' + cls + '">' + mark + escapeHtml(label) + '</span>';
+        };
+        const allOk = st.isHttps && st.manifest && st.sw && st.icon192 && st.icon512 && !st.isInAppBrowser;
+        const netText = st.isOnline ? (isEn ? 'Online' : 'Online') : (isEn ? 'Offline' : 'Offline');
+        const cacheLabel = isEn ? ('Cache: ' + (st.cacheCount || 0) + ' files') : ('Offline Cache: ' + (st.cacheCount || 0) + ' ဖိုင်');
+        const storageLine = st.storageEst
+          ? '<p class="text-[10px] opacity-75 tabular-nums">' + (isEn
+            ? ('Version v' + APP_VERSION + ' • Storage: ' + st.storageEst.usageMB + ' MB / ' + st.storageEst.quotaMB + ' MB • ' + (st.persisted ? 'Protected ✓' : 'Standard'))
+            : ('ဗားရှင်း v' + APP_VERSION + ' • Storage: ' + st.storageEst.usageMB + ' MB / ' + st.storageEst.quotaMB + ' MB • ' + (st.persisted ? 'အလိုအလျောက်မဖျက် ✓' : 'ပုံမှန်'))) + '</p>'
+          : '<p class="text-[10px] opacity-75">v' + APP_VERSION + '</p>';
+
+        const inAppWarn = st.isInAppBrowser
+          ? '<p class="text-[11px] font-bold text-amber-400 leading-relaxed">⚠ ' + (isEn
+            ? 'Opened inside an in-app browser (Facebook/Messenger). Tap menu (⋮) → "Open in Chrome" or Safari to install as a real App.'
+            : 'Facebook / Messenger in-app browser ထဲမှ ဖွင့်ထားပါသည်။ “Install app” ပေါ်စေရန် ညာဘက်အပေါ် ⋮ → “Open in Chrome” ဖြင့် ဖွင့်ပါ။') + '</p>'
+          : '';
+        const missingWarn = (!st.manifest || !st.sw || !st.icon192 || !st.icon512)
+          ? '<p class="text-[11px] opacity-85 leading-relaxed">' + (isEn
+            ? 'Upload all 4 files below next to index.html on GitHub/Render so it installs as a real Offline App.'
+            : 'တကယ့် Offline App အဖြစ် သွင်းယူနိုင်ရန် အောက်ပါ ဖိုင် ၄ ခုလုံးကို GitHub/Render ပေါ်ရှိ index.html ဘေးတွင် ထည့်တင်ပါ။') + '</p>'
+          : '';
+        const readyMsg = allOk
+          ? '<p class="text-[11px] font-bold text-emerald-400">✓ ' + (isEn
+            ? 'Offline-First App ready! Works offline and updates code safely when online.'
+            : 'Offline-First App အသင့်ဖြစ်ပါပြီ! Offline အပြည့်အစုံသုံးနိုင်ပြီး Online ဖြစ်မှသာ Code Update လုပ်ပေးပါမည်။') + '</p>'
+          : '';
+
+        return '<div class="rounded-2xl p-3 bg-black/20 border border-emerald-500/20 space-y-2">'
+          + '<p class="text-[11px] font-bold opacity-85">🩺 ' + (isEn ? 'Offline App & PWA Status' : 'Offline App နှင့် PWA အခြေအနေ') + '</p>'
+          + '<div class="flex flex-wrap gap-1.5">'
+          + badge(st.isOnline, netText, true)
+          + badge(st.isHttps, 'HTTPS')
+          + badge(st.manifest, 'manifest.json')
+          + badge(st.sw, 'sw.js')
+          + badge(st.icon192, 'icon-192.png')
+          + badge(st.icon512, 'icon-512.png')
+          + badge((st.cacheCount || 0) >= 2, cacheLabel, true)
+          + '</div>'
+          + storageLine + inAppWarn + missingWarn + readyMsg
+          + '</div>';
       },
 
       syncInstallButtons() {
@@ -1889,6 +2501,7 @@ self.addEventListener('fetch', (event) => {
         }
         this.modal(this.renderInstallModalHtml(), true);
         this.syncInstallButtons();
+        this.checkPwaReadiness();
       },
 
       setInstallGuideTab(tab) {
@@ -1904,10 +2517,10 @@ self.addEventListener('fetch', (event) => {
         const isEn = this.isEn();
         const plat = this.detectPlatformInfo();
         const activeTab = this._installGuideTab === 'phone' ? 'phone' : 'laptop';
-        const isHttp = (location.protocol === 'https:' || location.protocol === 'http:') && !!location.hostname;
+        const isHttp = AppNative.isHttpOrigin() && !!location.hostname;
 
         const iconPreviewHtml = this._appIcon192
-          ? `<img src="${this._appIcon192}" alt="Study Sanctuary Pro" class="w-14 h-14 rounded-2xl shadow-lg shrink-0" />`
+          ? `<img src="${this._appIcon192}" alt="Study TRT" class="w-14 h-14 rounded-2xl shadow-lg shrink-0" />`
           : `<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-2xl shadow-lg shrink-0">📚</div>`;
 
         const installedBadgeHtml = this._isStandaloneApp
@@ -1936,16 +2549,12 @@ self.addEventListener('fetch', (event) => {
               </div>
               <div class="space-y-2 text-[11px] opacity-90">
                 <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
-                  <p class="font-bold text-emerald-400">1) ${isEn ? 'Offline App File (Recommended everywhere)' : 'Offline App ဖိုင် (.html) — အင်တာနက်မလိုဘဲ သုံးနည်း'}</p>
-                  <p>${isEn ? 'Click "Download App (.html)" above, save it to your Desktop or Documents, then double-click to launch anytime — even offline.' : 'အထက်ပါ “App (.html) ဒေါင်းမည်” ကိုနှိပ်ပြီး Desktop သို့မဟုတ် Documents တွင် သိမ်းထားပါ။ အင်တာနက်မရှိလဲ Double-Click နှိပ်ပြီး အမြဲဖွင့်သုံးနိုင်ပါသည်။'}</p>
+                  <p class="font-bold text-emerald-400">1) ${isEn ? 'Installed Offline-First App (Recommended)' : 'Chrome / Edge Offline App (Online မှ Auto Update)'}</p>
+                  <p>${isEn ? 'Click the Install icon (⊕) in the address bar — or menu (⋮) → Apps → Install Study TRT. It opens instantly offline and downloads code updates only when online.' : 'Address Bar ညာဘက်ရှိ Install (⊕) သို့မဟုတ် ⋮ → Apps → Install Study TRT ကိုနှိပ်ပါ။ Offline တွင် ချက်ချင်းပွင့်ပြီး Online ဖြစ်မှ Code Update စစ်ဆေးပေးပါမည်။'}</p>
                 </div>
                 <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
-                  <p class="font-bold text-sky-400">2) ${isEn ? 'Chrome / Edge Standalone Window' : 'Chrome / Edge ဖြင့် သီးသန့် App ဝင်းဒိုး လုပ်နည်း'}</p>
-                  <p>${isEn ? 'Click the Install icon (⊕) in the address bar — or open menu (⋮) → Save and share / Cast, save, and share → Install page as app / Create shortcut and tick "Open as window".' : 'Address Bar ညာဘက်ရှိ Install (⊕) ကိုနှိပ်ပါ — သို့မဟုတ် ⋮ → Save and share / Apps → Install page as app / Create shortcut နှိပ်ပြီး “Open as window” ကို အမှန်ခြစ်ပါ။'}</p>
-                </div>
-                <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
-                  <p class="font-bold text-teal-300">3) ${isEn ? 'Mac (Safari)' : 'Mac (Safari) တွင် Dock ထည့်နည်း'}</p>
-                  <p>${isEn ? 'When opened via a web link: File → Add to Dock.' : 'Web link ဖြင့် ဖွင့်ထားပါက Menu Bar → File → Add to Dock နှိပ်ပါ။'}</p>
+                  <p class="font-bold text-sky-400">2) ${isEn ? 'Standalone Offline File (.html)' : 'Offline App ဖိုင် (.html) သီးသန့် သိမ်းနည်း'}</p>
+                  <p>${isEn ? 'Click "Download Study-TRT.html" above and open it anytime with no internet (manual re-download needed for future code updates).' : 'အထက်ပါ “Study-TRT.html ဒေါင်းမည်” ကိုနှိပ်ပြီး သိမ်းထားပါ။ အင်တာနက်မရှိလဲ Double-Click ဖွင့်သုံးနိုင်ပါသည်။ (Code အသစ်လိုမှ ပြန်ဒေါင်းရပါမည်)'}</p>
                 </div>
               </div>
             </div>
@@ -1956,13 +2565,11 @@ self.addEventListener('fetch', (event) => {
               <div class="space-y-2 text-[11px] opacity-90">
                 <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
                   <p class="font-bold text-emerald-400">🤖 Android (Chrome / Edge)</p>
-                  <p>${isEn ? 'Option A: Tap menu (⋮) → "Install app" or "Add to Home screen" to launch like a native app.' : 'နည်းလမ်း (၁) — Chrome ညာဘက်အပေါ် ⋮ → “Install app” သို့မဟုတ် “Add to Home screen” နှိပ်ပြီး Home Screen ပေါ်တွင် App အဖြစ် တင်သုံးနိုင်ပါသည်။'}</p>
-                  <p>${isEn ? 'Option B: Tap "Download App (.html)" above, then open the saved file in Downloads with Chrome.' : 'နည်းလမ်း (၂) — အထက်ပါ “App (.html) ဒေါင်းမည်” ကိုနှိပ်ပြီး Downloads ထဲရှိ ဖိုင်ကို Chrome ဖြင့် ဖွင့်သုံးနိုင်ပါသည်။'}</p>
+                  <p>${isEn ? 'Open in Chrome (not Facebook/Messenger). Once the 4 PWA files above are green, tap "Install app" for an Offline-First app that automatically checks for code updates only when online. Build .apk anytime at pwabuilder.com.' : 'Facebook/Messenger မဟုတ်ဘဲ Chrome ဖြင့် ဖွင့်ပါ။ ဖိုင် ၄ ခု အစိမ်းပြည့်နေပါက “Install app” ဖြင့် တကယ့် Offline App သွင်းနိုင်ပြီး Online ဖြစ်မှ Code Update အလိုအလျောက် စစ်ပေးပါမည်။ (.apk ဖိုင်ကို pwabuilder.com တွင် ထုတ်နိုင်ပါသည်။)'}</p>
                 </div>
                 <div class="rounded-xl p-2.5 bg-black/15 space-y-1">
                   <p class="font-bold text-sky-400">🍎 iPhone / iPad (Safari)</p>
-                  <p>${isEn ? 'Open this app link in Safari → tap Share (↑) at the bottom → choose "Add to Home Screen" → tap Add.' : 'Safari ဖြင့် ဖွင့်ထားချိန် အောက်ဘက်ရှိ Share (↑) ခလုတ်ကို နှိပ်ပါ → “Add to Home Screen” ကိုရွေးပြီး Add နှိပ်ပါ။'}</p>
-                  <p class="text-[10px] opacity-75">${isEn ? 'Note: On iOS, Safari Quick Look may restrict scripts inside local .html files, so "Add to Home Screen" from Safari works best.' : 'မှတ်ချက် — iPhone တွင် .html ဖိုင်တိုက်ရိုက်ဖွင့်ပါက Script ကန့်သတ်နိုင်သဖြင့် Safari မှ Add to Home Screen ပြုလုပ်ခြင်းက အကောင်းဆုံးဖြစ်ပါသည်။'}</p>
+                  <p>${isEn ? 'Open in Safari → tap Share (↑) → "Add to Home Screen" → Add. Works offline after first load and updates when online.' : 'Safari ဖြင့် ဖွင့်ပြီး Share (↑) → “Add to Home Screen” → Add နှိပ်ပါ။ ပထမတစ်ကြိမ်ဖွင့်ပြီးနောက် Offline သုံးနိုင်ပြီး Online ဖြစ်မှ Update ရယူပါမည်။'}</p>
                 </div>
               </div>
             </div>
@@ -1979,10 +2586,10 @@ self.addEventListener('fetch', (event) => {
                 ${iconPreviewHtml}
                 <div class="min-w-0 space-y-0.5">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-base sm:text-lg font-extrabold truncate">📲 ${isEn ? 'Download & Install App' : 'App ဒေါင်းလုဒ် နှင့် သွင်းယူရန်'}</h3>
+                    <h3 class="text-base sm:text-lg font-extrabold truncate">📲 ${isEn ? 'Install Study TRT' : 'Study TRT App သွင်းယူရန်'}</h3>
                     ${installedBadgeHtml}
                   </div>
-                  <p class="text-[11px] opacity-75">${isEn ? `Detected device: <b>${escapeHtml(plat.osLabel)}</b>` : `လက်ရှိစက်: <b>${escapeHtml(plat.osLabel)}</b>`}</p>
+                  <p class="text-[11px] opacity-75">${isEn ? `Detected device: <b>${escapeHtml(plat.osLabel)}</b> • v${APP_VERSION}` : `လက်ရှိစက်: <b>${escapeHtml(plat.osLabel)}</b> • v${APP_VERSION}`}</p>
                 </div>
               </div>
               <button type="button" onclick="app.closeModal()" class="px-2.5 py-1 rounded-xl glass font-bold shrink-0">✕</button>
@@ -1990,17 +2597,31 @@ self.addEventListener('fetch', (event) => {
 
             ${nativeInstallHtml}
 
+            <div data-pwa-status-box>${this.renderPwaStatusHtml()}</div>
+
+            <div class="flex flex-wrap items-center gap-1.5 font-bold">
+              <button type="button" onclick="app.checkForAppUpdate(true)" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white shadow hover:opacity-90">🔄 ${isEn ? 'Check Updates' : 'Update စစ်မည်'}</button>
+              <button type="button" onclick="app.warmOfflineCacheNow()" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-600/35">📥 ${isEn ? 'Save for Offline' : 'Offline သိမ်းမည်'}</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 font-bold">
+              <button type="button" onclick="app.downloadManifestJson()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">📄 manifest.json</button>
+              <button type="button" onclick="app.downloadServiceWorkerJs()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">⚙ sw.js</button>
+              <button type="button" onclick="app.downloadAppIconPng(192)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-192.png</button>
+              <button type="button" onclick="app.downloadAppIconPng(512)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-512.png</button>
+            </div>
+
             <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-500/15 to-teal-500/10 border border-emerald-500/30 space-y-3">
               <div class="space-y-1">
                 <p class="font-extrabold text-sm">⬇ ${isEn ? 'Download Offline App (.html)' : 'Offline App ဖိုင် (.html) ဒေါင်းလုဒ်လုပ်မည်'}</p>
-                <p class="text-[11px] opacity-80 leading-relaxed">${isEn ? 'Save the complete self-contained Study Sanctuary Pro app to your Laptop or Phone to use anytime.' : 'Study Sanctuary Pro အက်ပ်တစ်ခုလုံးကို ဖိုင်တစ်ခုတည်း (.html) အဖြစ် Laptop သို့မဟုတ် ဖုန်းထဲ သိမ်းပြီး အချိန်မရွေး ဖွင့်သုံးနိုင်ပါသည်။'}</p>
+                <p class="text-[11px] opacity-80 leading-relaxed">${isEn ? 'Save the complete self-contained Study TRT app to your Laptop or Phone to use anytime.' : 'Study TRT အက်ပ်တစ်ခုလုံးကို ဖိုင်တစ်ခုတည်း (.html) အဖြစ် Laptop သို့မဟုတ် ဖုန်းထဲ သိမ်းပြီး အချိန်မရွေး ဖွင့်သုံးနိုင်ပါသည်။'}</p>
               </div>
               <label class="flex items-start gap-2 font-semibold cursor-pointer text-[11px]">
                 <input id="dl-include-state" type="checkbox" checked class="accent-emerald-500 w-4 h-4 mt-0.5 shrink-0">
-                <span>${isEn ? 'Include current data (lessons, notes, tasks, settings & profile photo)' : 'လက်ရှိ ဒေတာများ (သင်ခန်းစာ၊ မှတ်စု၊ Task၊ ဆက်တင်နှင့် ပရိုဖိုင်ပုံ) တစ်ပါတီ ထည့်သွင်းမည်'}</span>
+                <span>${isEn ? 'Include current data (lessons, notes, tasks, settings & profile photo)' : 'လက်ရှိ ဒေတာများ (သင်ခန်းစာ၊ မှတ်စု၊ Task၊ ဆက်တင်နှင့် ပရိုဖိုင်ပုံ) တစ်ပါတည်း ထည့်သွင်းမည်'}</span>
               </label>
               <button type="button" onclick="app.downloadAppHtmlFile()" class="w-full py-2.5 rounded-2xl bg-emerald-600 text-white font-extrabold shadow hover:opacity-90 transition">
-                ⬇ ${isEn ? 'Download Study-Sanctuary-Pro.html' : 'Study-Sanctuary-Pro.html ဒေါင်းမည်'}
+                ⬇ ${isEn ? 'Download Study-TRT.html' : 'Study-TRT.html ဒေါင်းမည်'}
               </button>
             </div>
 
@@ -2026,11 +2647,10 @@ self.addEventListener('fetch', (event) => {
         this.save();
         const clone = document.documentElement.cloneNode(true);
 
-        // Remove expired blob manifest link and any prior seed script
         clone.querySelector('#app-manifest-link')?.remove();
         clone.querySelector('#ssp-seed-script')?.remove();
+        clone.querySelector('#offline-fallback-css')?.remove();
 
-        // Clear dynamically rendered views so the downloaded app starts clean
         const clearIds = [
           'sidebar-nav',
           'mobile-bottom-nav',
@@ -2045,7 +2665,6 @@ self.addEventListener('fetch', (event) => {
           if (el) el.innerHTML = '';
         }
 
-        // Reset shell UI defaults
         const greet = clone.querySelector('#header-greeting');
         if (greet) greet.textContent = '👋 ကျောင်းသား';
         const avatar = clone.querySelector('#header-avatar-btn');
@@ -2054,11 +2673,11 @@ self.addEventListener('fetch', (event) => {
         if (modalRoot) { modalRoot.classList.add('hidden'); modalRoot.classList.remove('flex'); }
         const lbRoot = clone.querySelector('#lightbox-root');
         if (lbRoot) { lbRoot.classList.add('hidden'); lbRoot.classList.remove('flex'); }
+        clone.querySelector('#app-update-banner')?.classList.add('hidden');
         clone.querySelector('#live-study-banner')?.classList.add('hidden');
         clone.querySelector('#floating-music-bar')?.classList.add('hidden');
         clone.querySelector('#mobile-sidebar-backdrop')?.classList.add('hidden');
 
-        // Ensure sidebar starts expanded on new device
         const sb = clone.querySelector('#app-sidebar');
         if (sb) {
           sb.classList.remove('w-20');
@@ -2073,7 +2692,6 @@ self.addEventListener('fetch', (event) => {
         const colIcon = clone.querySelector('#sidebar-collapse-icon');
         if (colIcon) colIcon.textContent = '‹';
 
-        // Optionally seed current state safely (only if destination device has no existing data)
         if (includeState) {
           const rawJson = JSON.stringify(this.state);
           const safeJsonLiteral = JSON.stringify(rawJson)
@@ -2101,12 +2719,10 @@ self.addEventListener('fetch', (event) => {
           const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = includeState ? `Study-Sanctuary-Pro-${todayKey()}.html` : 'Study-Sanctuary-Pro.html';
+          a.download = includeState ? `Study-TRT-${todayKey()}.html` : 'Study-TRT.html';
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-          this.toast(isEn
-            ? 'App file (.html) downloaded!'
-            : 'App ဖိုင် (.html) ဒေါင်းလုဒ်ပြီးပါပြီ!');
+          this.toast(isEn ? 'App file (.html) downloaded!' : 'App ဖိုင် (.html) ဒေါင်းလုဒ်ပြီးပါပြီ!');
         } catch (err) {
           console.error('downloadAppHtmlFile error:', err);
           this.toast(isEn ? 'Could not generate app file' : 'App ဖိုင် ထုတ်၍ မရပါ', 'err');
@@ -2119,7 +2735,7 @@ self.addEventListener('fetch', (event) => {
         this.toast(ok ? (isEn ? 'App link copied!' : 'App Link ကူးယူပြီးပါပြီ!') : (isEn ? 'Copy failed' : 'ကူးယူ၍ မရပါ'), ok ? 'ok' : 'warn');
       },
 
-      // Automatically carry over yesterday's unfinished lessons & remaining goal seconds
+      // ---------- Rollover & Backup Reminders ----------
       checkDayRollover() {
         const tk = todayKey();
         const last = this.state.lastActiveDate || tk;
@@ -2248,7 +2864,7 @@ self.addEventListener('fetch', (event) => {
           const k = todayKey(-i);
           const done = Number(this.state.dailySecondsHistory[k]) || 0;
           if (done >= goal) streak++;
-          else if (i === 0) continue; // Allow today to still be in progress
+          else if (i === 0) continue;
           else break;
         }
         return streak;
@@ -2287,18 +2903,9 @@ self.addEventListener('fetch', (event) => {
         document.documentElement.classList.toggle('dark', !lightBg);
         document.documentElement.style.setProperty('--bg-color', bg);
         document.documentElement.style.setProperty('--sidebar-bg', sb);
-        document.documentElement.style.setProperty(
-          '--text-color',
-          lightBg ? '#062c22' : '#ecfdf5'
-        );
-        document.documentElement.style.setProperty(
-          '--card-bg',
-          lightBg ? 'rgba(255, 255, 255, 0.78)' : hexToRgba(sb, 0.76)
-        );
-        document.documentElement.style.setProperty(
-          '--card-border',
-          lightBg ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.22)'
-        );
+        document.documentElement.style.setProperty('--text-color', lightBg ? '#062c22' : '#ecfdf5');
+        document.documentElement.style.setProperty('--card-bg', lightBg ? 'rgba(255, 255, 255, 0.78)' : hexToRgba(sb, 0.76));
+        document.documentElement.style.setProperty('--card-border', lightBg ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.22)');
 
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) metaTheme.setAttribute('content', bg);
@@ -2336,6 +2943,7 @@ self.addEventListener('fetch', (event) => {
         this.renderNav();
         this.syncHeaderProfile();
         this.syncStatusPills();
+        this.syncUpdateBanner();
         this.syncLiveBanner();
         this.updateClockUI();
         this.switchTab(this.tab);
@@ -2581,15 +3189,24 @@ self.addEventListener('fetch', (event) => {
         const totalLes = this.state.lessonsLog.length;
         const masteredLes = this.state.lessonsLog.filter(l => l.mastered).length;
         const badges = this.getUnlockedBadgesCount();
+        const isOnline = AppNative.isOnline();
 
         const daysLabel = isEn ? (daysLeft + 'd left') : ('ကျန် ' + daysLeft + ' ရက်');
         const lessonsLabel = isEn ? ('Lessons ' + masteredLes + '/' + totalLes) : ('စာ ' + masteredLes + '/' + totalLes);
         const badgesLabel = isEn ? ('Badges ' + badges + '/' + TOTAL_BADGES) : ('တံဆိပ် ' + badges + '/' + TOTAL_BADGES);
+        const netCls = isOnline
+          ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 border-emerald-500/30'
+          : 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-400/40';
+        const netDot = isOnline ? '🟢' : '🟠';
+        const netText = isOnline ? 'Online' : 'Offline';
         const appPillLabel = this._isStandaloneApp
-          ? (isEn ? '✓ App' : '✓ App')
+          ? '✓ App'
           : (isEn ? '📲 Get App' : '📲 App ဒေါင်း');
 
         el.innerHTML = `
+          <button type="button" onclick="app.openInstallModal()" title="${isEn ? 'Network & Offline Cache Status' : 'Online / Offline နှင့် Cache အခြေအနေ'}" class="px-2.5 py-1.5 rounded-full border transition hover:opacity-90 ${netCls}">
+            ${netDot} ${netText}
+          </button>
           <button type="button" onclick="app.switchTab('timer')" class="px-2.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 border border-emerald-500/25 tabular-nums hover:bg-emerald-500/25 transition">
             ⏱ ${doneH}/${goalH}h • ${pct}%
           </button>
@@ -2661,8 +3278,10 @@ self.addEventListener('fetch', (event) => {
           container.innerHTML = this.viewAnalytics();
         } else if (this.tab === 'settings') {
           container.innerHTML = this.viewSettings();
+          this.checkPwaReadiness();
         }
 
+        this.syncUpdateBanner();
         this.syncLiveBanner();
         this.syncFloatingMusicBar();
       },
@@ -2950,7 +3569,6 @@ self.addEventListener('fetch', (event) => {
         const masteredLessons = this.state.lessonsLog.filter(l => l.mastered).length;
         const streak = this.getStreakDays();
 
-        // Rollover notice banner
         let rolloverBannerHtml = '';
         if (this.state.rolloverNotice) {
           const rn = this.state.rolloverNotice;
@@ -2974,7 +3592,6 @@ self.addEventListener('fetch', (event) => {
           `;
         }
 
-        // Weekly backup reminder banner
         let backupBannerHtml = '';
         if (this.shouldShowBackupReminder()) {
           backupBannerHtml = `
@@ -2992,7 +3609,6 @@ self.addEventListener('fetch', (event) => {
           ? `<button type="button" onclick="app.confirmClearRollover()" title="${isEn ? 'Click to clear rollover time' : 'ထပ်ဆင့်ပေါင်းထည့်ချိန် ရှင်းရန် နှိပ်ပါ'}" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-bold hover:bg-amber-500/30 transition">+${formatHHMMSS(this.state.rolloverSeconds)} ✕</button>`
           : '';
 
-        // 14-day streak calendar
         const goalBase = Math.max(60, Number(this.state.dailyGoalSeconds) || 6 * 3600);
         const calDaysHtml = [];
         for (let i = 13; i >= 0; i--) {
@@ -3009,7 +3625,6 @@ self.addEventListener('fetch', (event) => {
           );
         }
 
-        // Today-only lessons filter
         const todayLessons = this.state.lessonsLog.filter(l => l.date === tk);
         const filteredDashLessons = todayLessons.filter(l => {
           if (this.dashSubFilter !== 'All' && l.subject !== this.dashSubFilter) return false;
@@ -3080,7 +3695,6 @@ self.addEventListener('fetch', (event) => {
             ${rolloverBannerHtml}
             ${backupBannerHtml}
 
-            <!-- Single Top Real-Time Countdown Banner -->
             <div class="glass rounded-3xl p-4 sm:p-5 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="text-2xl sm:text-3xl shrink-0">⏳</span>
@@ -3094,7 +3708,6 @@ self.addEventListener('fetch', (event) => {
               </button>
             </div>
 
-            <!-- Half-width Target Time + Right-side Notes & Tasks -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
               <div class="glass rounded-3xl p-5 flex flex-col justify-between gap-4 min-h-[245px]">
                 <div class="flex flex-wrap items-start justify-between gap-3">
@@ -3125,7 +3738,6 @@ self.addEventListener('fetch', (event) => {
               ${this.renderDashNoteCard()}
             </div>
 
-            <!-- 3 Quick Overview Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button type="button" onclick="app.switchTab('achievements')" class="glass rounded-3xl p-4 sm:p-5 text-left hover:border-amber-400/50 transition space-y-1.5">
                 <div class="flex items-center justify-between">
@@ -3155,7 +3767,6 @@ self.addEventListener('fetch', (event) => {
               </button>
             </div>
 
-            <!-- 14-Day Study Streak Calendar -->
             <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -3170,7 +3781,6 @@ self.addEventListener('fetch', (event) => {
               <div class="grid grid-cols-7 gap-2">${calDaysHtml.join('')}</div>
             </div>
 
-            <!-- Today's Lessons Only -->
             <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -3213,7 +3823,7 @@ self.addEventListener('fetch', (event) => {
         }, 60);
       },
 
-      // Right-side Dashboard Notes & Tasks (Today / Tomorrow / Pick Date / Pinned)
+      // Right-side Dashboard Notes & Tasks
       getActiveNoteDateKey() {
         if (this.dashNoteDateScope === 'pinned') return '__pinned__';
         if (this.dashNoteDateScope === 'tomorrow') return todayKey(1);
@@ -3305,12 +3915,8 @@ self.addEventListener('fetch', (event) => {
         const noteText = this.getNoteTextForKey(activeKey);
         const hasNoteDot = !!noteText.trim();
 
-        const todayDot = this.hasNoteOrTasksForKey(tk)
-          ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span>'
-          : '';
-        const tmrDot = this.hasNoteOrTasksForKey(tmr)
-          ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-300 inline-block"></span>'
-          : '';
+        const todayDot = this.hasNoteOrTasksForKey(tk) ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"></span>' : '';
+        const tmrDot = this.hasNoteOrTasksForKey(tmr) ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-300 inline-block"></span>' : '';
 
         const scopeChipCls = (id) => scope === id
           ? 'bg-emerald-600 text-white border-emerald-400 shadow'
@@ -3318,9 +3924,9 @@ self.addEventListener('fetch', (event) => {
 
         const datePickerBarHtml = scope === 'date'
           ? '<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">'
-            + '<button type="button" onclick="app.shiftDashNoteDate(-1)" class="px-2.5 py-1.5 rounded-xl bg-black/20 hover:bg-emerald-500/20 transition" title="' + (isEn ? 'Previous day' : 'ယခင်ရက်') + '">‹</button>'
+            + '<button type="button" onclick="app.shiftDashNoteDate(-1)" class="px-2.5 py-1.5 rounded-xl bg-black/20 hover:bg-emerald-500/20 transition">‹</button>'
             + '<input type="date" value="' + escapeHtml(activeKey) + '" onchange="app.onDashNoteDateChange(this.value)" class="flex-1 min-w-[130px] px-2.5 py-1 rounded-xl bg-black/20 border border-emerald-500/25 outline-none focus:border-emerald-400">'
-            + '<button type="button" onclick="app.shiftDashNoteDate(1)" class="px-2.5 py-1.5 rounded-xl bg-black/20 hover:bg-emerald-500/20 transition" title="' + (isEn ? 'Next day' : 'နောက်ရက်') + '">›</button>'
+            + '<button type="button" onclick="app.shiftDashNoteDate(1)" class="px-2.5 py-1.5 rounded-xl bg-black/20 hover:bg-emerald-500/20 transition">›</button>'
             + '<button type="button" onclick="app.setDashNoteDateScope(\'today\')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition">' + (isEn ? 'Today' : 'ယနေ့') + '</button>'
             + '</div>'
           : '';
@@ -3329,15 +3935,8 @@ self.addEventListener('fetch', (event) => {
           ? this.renderDashTaskBody(activeKey, false)
           : this.renderDashNoteBody(activeKey, false);
 
-        const noteModeCls = mode === 'note'
-          ? 'bg-teal-600 text-white shadow'
-          : 'opacity-75 hover:opacity-100';
-        const taskModeCls = mode === 'task'
-          ? 'bg-sky-600 text-white shadow'
-          : 'opacity-75 hover:opacity-100';
-
-        const taskBtnLabel = (isEn ? 'Task' : 'Task') + ' (' + doneCount + '/' + tasks.length + ')';
-        const noteBtnLabel = (isEn ? 'Note' : 'Note') + (hasNoteDot ? ' •' : '');
+        const noteModeCls = mode === 'note' ? 'bg-teal-600 text-white shadow' : 'opacity-75 hover:opacity-100';
+        const taskModeCls = mode === 'task' ? 'bg-sky-600 text-white shadow' : 'opacity-75 hover:opacity-100';
 
         return `
           <div id="dash-note-card" class="glass rounded-3xl p-4 sm:p-5 flex flex-col gap-2.5 min-h-[245px]">
@@ -3348,8 +3947,8 @@ self.addEventListener('fetch', (event) => {
                 <button type="button" onclick="app.openNoteExpandModal()" title="${isEn ? 'Expand Editor' : 'အကျယ်ချဲ့ကြည့်မည်'}" class="px-1.5 py-1 rounded-lg bg-black/15 hover:bg-sky-500/20 text-[11px] transition shrink-0">⤢</button>
               </div>
               <div class="inline-flex items-center p-0.5 rounded-full bg-black/25 border border-emerald-500/20 text-[10px] font-bold shrink-0">
-                <button type="button" onclick="app.setDashNoteMode('note')" class="px-2.5 py-1 rounded-full transition ${noteModeCls}">📝 ${noteBtnLabel}</button>
-                <button type="button" onclick="app.setDashNoteMode('task')" class="px-2.5 py-1 rounded-full transition ${taskModeCls}">✅ ${taskBtnLabel}</button>
+                <button type="button" onclick="app.setDashNoteMode('note')" class="px-2.5 py-1 rounded-full transition ${noteModeCls}">📝 Note${hasNoteDot ? ' •' : ''}</button>
+                <button type="button" onclick="app.setDashNoteMode('task')" class="px-2.5 py-1 rounded-full transition ${taskModeCls}">✅ Task (${doneCount}/${tasks.length})</button>
               </div>
             </div>
 
@@ -3396,10 +3995,10 @@ self.addEventListener('fetch', (event) => {
         return `
           <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
             <div class="flex items-center gap-1 font-bold">
-              <button type="button" onclick="app.insertNoteStamp('morning', '${stampPrefix}')" title="${isEn ? 'Insert Morning tag' : 'မနက်ပိုင်း ခေါင်းစဉ်ထည့်မည်'}" class="px-2 py-0.5 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">+🌅</button>
-              <button type="button" onclick="app.insertNoteStamp('afternoon', '${stampPrefix}')" title="${isEn ? 'Insert Afternoon tag' : 'နေ့လည်ပိုင်း ခေါင်းစဉ်ထည့်မည်'}" class="px-2 py-0.5 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">+☀️</button>
-              <button type="button" onclick="app.insertNoteStamp('night', '${stampPrefix}')" title="${isEn ? 'Insert Night tag' : 'ညပိုင်း ခေါင်းစဉ်ထည့်မည်'}" class="px-2 py-0.5 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">+🌙</button>
-              <button type="button" onclick="app.insertNoteStamp('time', '${stampPrefix}')" title="${isEn ? 'Insert current time' : 'လက်ရှိအချိန်ထည့်မည်'}" class="px-2 py-0.5 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">+🕒</button>
+              <button type="button" onclick="app.insertNoteStamp('morning', '${stampPrefix}')" class="px-2 py-0.5 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">+🌅</button>
+              <button type="button" onclick="app.insertNoteStamp('afternoon', '${stampPrefix}')" class="px-2 py-0.5 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">+☀️</button>
+              <button type="button" onclick="app.insertNoteStamp('night', '${stampPrefix}')" class="px-2 py-0.5 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">+🌙</button>
+              <button type="button" onclick="app.insertNoteStamp('time', '${stampPrefix}')" class="px-2 py-0.5 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">+🕒</button>
             </div>
             ${pullYestBtn}
           </div>
@@ -3411,9 +4010,9 @@ self.addEventListener('fetch', (event) => {
               <span id="${countId}" class="tabular-nums">${wordCount}w / ${noteVal.length}c</span>
             </div>
             <div class="flex items-center gap-1 font-bold">
-              <button type="button" onclick="app.copyDashNote()" title="${isEn ? 'Copy Note' : 'ကူးယူ'}" class="px-2 py-1 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">📋 ${isEn ? 'Copy' : 'ကူး'}</button>
-              <button type="button" onclick="app.exportDashNoteTxt()" title="${isEn ? 'Export .txt' : '.txt ထုတ်'}" class="px-2 py-1 rounded-lg bg-black/15 hover:bg-sky-500/20 transition">⬇ .txt</button>
-              <button type="button" onclick="app.clearDashNote()" title="${isEn ? 'Clear Note' : 'ရှင်းမည်'}" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 transition">🗑</button>
+              <button type="button" onclick="app.copyDashNote()" class="px-2 py-1 rounded-lg bg-black/15 hover:bg-emerald-500/20 transition">📋 ${isEn ? 'Copy' : 'ကူး'}</button>
+              <button type="button" onclick="app.exportDashNoteTxt()" class="px-2 py-1 rounded-lg bg-black/15 hover:bg-sky-500/20 transition">⬇ .txt</button>
+              <button type="button" onclick="app.clearDashNote()" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 transition">🗑</button>
             </div>
           </div>
         `;
@@ -3462,9 +4061,9 @@ self.addEventListener('fetch', (event) => {
             const keyEsc = escapeHtml(activeKey);
             const chk = t.done ? 'checked' : '';
             const txtCls = t.done ? 'line-through opacity-55' : '';
-            const priDot = t.priority === 'high' ? '<span class="w-2 h-2 rounded-full bg-rose-400 shrink-0" title="' + (isEn ? 'High priority' : 'အရေးကြီး') + '"></span>' : '';
+            const priDot = t.priority === 'high' ? '<span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>' : '';
             const perBadge = t.period
-              ? '<span class="text-[10px] shrink-0" title="' + escapeHtml(this.periodLabel(t.period)) + '">' + this.taskPeriodIcon(t.period) + '</span>'
+              ? '<span class="text-[10px] shrink-0">' + this.taskPeriodIcon(t.period) + '</span>'
               : '';
             const moveBtn = (canMoveNext && !t.done)
               ? '<button type="button" onclick="app.moveDashTaskNextDay(\'' + keyEsc + '\', \'' + tid + '\')" title="' + moveTip + '" class="px-1 text-sky-400 hover:text-sky-300 font-bold text-[11px] shrink-0">→</button>'
@@ -3477,8 +4076,8 @@ self.addEventListener('fetch', (event) => {
               + '</label>'
               + '<div class="flex items-center gap-0.5 shrink-0">'
               + moveBtn
-              + '<button type="button" onclick="app.openEditDashTaskModal(\'' + keyEsc + '\', \'' + tid + '\')" title="' + (isEn ? 'Edit task' : 'ပြင်မည်') + '" class="px-1 text-amber-400 hover:text-amber-300 text-[10px]">✏️</button>'
-              + '<button type="button" onclick="app.deleteDashTodo(\'' + keyEsc + '\', \'' + tid + '\')" title="' + (isEn ? 'Delete' : 'ဖျက်မည်') + '" class="px-1 text-rose-400 hover:text-rose-300 font-bold text-[11px]">✕</button>'
+              + '<button type="button" onclick="app.openEditDashTaskModal(\'' + keyEsc + '\', \'' + tid + '\')" class="px-1 text-amber-400 hover:text-amber-300 text-[10px]">✏️</button>'
+              + '<button type="button" onclick="app.deleteDashTodo(\'' + keyEsc + '\', \'' + tid + '\')" class="px-1 text-rose-400 hover:text-rose-300 font-bold text-[11px]">✕</button>'
               + '</div></div>';
           }).join('')
           : '<p class="text-[11px] opacity-60 text-center py-5">' + (isEn ? 'No tasks here yet. Add one above!' : 'ဤရက်အတွက် Task မရှိသေးပါ') + '</p>';
@@ -3494,8 +4093,8 @@ self.addEventListener('fetch', (event) => {
         return `
           <form onsubmit="app.addDashTodo(event, '${formPrefix}')" class="flex items-center gap-1.5 text-xs">
             <input id="${formPrefix}-todo-input" type="text" maxlength="140" placeholder="${escapeHtml(inputPh)}" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/15 border border-emerald-500/20 outline-none focus:border-emerald-400">
-            <button type="button" onclick="app.cycleDashTaskPriority()" title="${isEn ? 'Toggle high priority' : 'အရေးကြီး အမှတ်အသား'}" class="px-2 py-2 rounded-xl border text-[11px] font-bold shrink-0 transition ${priBtnCls}">${priHigh ? '🔴!' : '!'}</button>
-            <button type="button" onclick="app.cycleDashTaskPeriod()" title="${isEn ? 'Tag period (Morning/Afternoon/Night)' : 'အချိန်ပိုင်း ရွေးမည် (မနက်/နေ့လည်/ည)'}" class="px-2 py-2 rounded-xl border text-[11px] font-bold shrink-0 transition ${periodBtnCls}">${periodBtnLabel}</button>
+            <button type="button" onclick="app.cycleDashTaskPriority()" class="px-2 py-2 rounded-xl border text-[11px] font-bold shrink-0 transition ${priBtnCls}">${priHigh ? '🔴!' : '!'}</button>
+            <button type="button" onclick="app.cycleDashTaskPeriod()" class="px-2 py-2 rounded-xl border text-[11px] font-bold shrink-0 transition ${periodBtnCls}">${periodBtnLabel}</button>
             <button type="submit" class="px-3 py-2 rounded-xl bg-sky-600 text-white font-bold shadow hover:opacity-90 shrink-0">+</button>
           </form>
           <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-bold">
@@ -3599,7 +4198,6 @@ self.addEventListener('fetch', (event) => {
         const activeKey = this.getActiveNoteDateKey();
         this.setNoteTextForKey(activeKey, text);
 
-        // Keep Dashboard & Expanded textareas mirrored if both are open
         const dIn = document.getElementById('dash-note-input');
         if (dIn && dIn.value !== text) dIn.value = text;
         const eIn = document.getElementById('expand-note-input');
@@ -3968,15 +4566,9 @@ self.addEventListener('fetch', (event) => {
         container.innerHTML = items.map(it => {
           const done = it.tasks.filter(t => t.done).length;
           const kEsc = escapeHtml(it.key);
-          const snippet = it.note
-            ? '<p class="opacity-75 line-clamp-2 mt-1">' + escapeHtml(it.note) + '</p>'
-            : '';
-          const noteBtn = it.note
-            ? '<button type="button" onclick="app.jumpToNoteHistory(\'' + kEsc + '\', \'note\')" class="px-2.5 py-1 rounded-lg bg-teal-600/25 text-teal-300 font-bold hover:bg-teal-600/40">📝 Note</button>'
-            : '';
-          const taskBtn = it.tasks.length
-            ? '<button type="button" onclick="app.jumpToNoteHistory(\'' + kEsc + '\', \'task\')" class="px-2.5 py-1 rounded-lg bg-sky-600/25 text-sky-300 font-bold hover:bg-sky-600/40">✅ ' + done + '/' + it.tasks.length + '</button>'
-            : '';
+          const snippet = it.note ? '<p class="opacity-75 line-clamp-2 mt-1">' + escapeHtml(it.note) + '</p>' : '';
+          const noteBtn = it.note ? '<button type="button" onclick="app.jumpToNoteHistory(\'' + kEsc + '\', \'note\')" class="px-2.5 py-1 rounded-lg bg-teal-600/25 text-teal-300 font-bold hover:bg-teal-600/40">📝 Note</button>' : '';
+          const taskBtn = it.tasks.length ? '<button type="button" onclick="app.jumpToNoteHistory(\'' + kEsc + '\', \'task\')" class="px-2.5 py-1 rounded-lg bg-sky-600/25 text-sky-300 font-bold hover:bg-sky-600/40">✅ ' + done + '/' + it.tasks.length + '</button>' : '';
           return '<div class="rounded-2xl p-3 bg-black/20 border border-emerald-500/15 space-y-1">'
             + '<div class="flex flex-wrap items-center justify-between gap-2">'
             + '<span class="font-bold text-sm">' + escapeHtml(this.getNoteScopeTitle(it.key)) + '</span>'
@@ -3989,13 +4581,10 @@ self.addEventListener('fetch', (event) => {
 
       jumpToNoteHistory(key, mode) {
         this.dashNoteMode = mode === 'task' ? 'task' : 'note';
-        if (key === '__pinned__') {
-          this.dashNoteDateScope = 'pinned';
-        } else if (key === todayKey()) {
-          this.dashNoteDateScope = 'today';
-        } else if (key === todayKey(1)) {
-          this.dashNoteDateScope = 'tomorrow';
-        } else {
+        if (key === '__pinned__') this.dashNoteDateScope = 'pinned';
+        else if (key === todayKey()) this.dashNoteDateScope = 'today';
+        else if (key === todayKey(1)) this.dashNoteDateScope = 'tomorrow';
+        else {
           this.dashNoteDateScope = 'date';
           this.dashNoteSelectedDate = key;
         }
@@ -4003,7 +4592,6 @@ self.addEventListener('fetch', (event) => {
         this.refreshDashNoteCard();
       },
 
-      // Live update hero target time while timer runs
       updateLiveTargetTimeUI() {
         const isEn = this.isEn();
         const doneSec = this.getTodayDoneSeconds();
@@ -4201,7 +4789,6 @@ self.addEventListener('fetch', (event) => {
               </div>
               <p id="timer-session-meta" class="hidden text-xs font-bold tabular-nums px-3.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25"></p>
 
-              <!-- Circular Click-to-Start / Pause Timer Ring -->
               <button type="button" onclick="app.toggleTimerPause()" class="relative w-64 h-64 rounded-full flex items-center justify-center focus:outline-none group">
                 <svg class="w-full h-full -rotate-90" viewBox="0 0 256 256" aria-hidden="true">
                   <defs>
@@ -4219,6 +4806,8 @@ self.addEventListener('fetch', (event) => {
                   <span id="timer-status-text" class="text-[11px] opacity-70 font-semibold">${isEn ? 'Tap to Start / Resume' : 'နှိပ်၍ စတင် / ဆက်လုပ်မည်'}</span>
                 </div>
               </button>
+
+              <p class="hidden lg:block text-[10px] opacity-55 font-semibold">${isEn ? 'Shortcut: press Space to Start / Pause • Alt+1..6 to switch tabs' : 'အမြန်ခလုတ်: Space ဖြင့် စတင်/ရပ် • Alt+1..6 ဖြင့် Tab ပြောင်း'}</p>
 
               <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs font-bold">
                 <button type="button" onclick="app.resetTimer()" class="px-5 py-2.5 rounded-2xl glass border border-emerald-500/25 hover:bg-emerald-500/15 transition">↺ ${isEn ? 'Reset' : 'ပြန်စမည်'}</button>
@@ -4360,7 +4949,6 @@ self.addEventListener('fetch', (event) => {
 
           this.timerRemainingSeconds = Math.max(0, this.timerRemainingSeconds - 1);
 
-          // Increment aggregated Target Time & active lesson live on every focus second
           if (this.timerPhase === 'focus') {
             const tk = todayKey();
             this.state.dailySecondsHistory[tk] = (Number(this.state.dailySecondsHistory[tk]) || 0) + 1;
@@ -4371,7 +4959,6 @@ self.addEventListener('fetch', (event) => {
               if (les) les.studiedSeconds = (Number(les.studiedSeconds) || 0) + 1;
             }
 
-            // Persist every 5 seconds to keep localStorage lightweight
             if (this._sessionUnloggedSeconds % 5 === 0) {
               this.save();
               this.syncStatusPills();
@@ -4392,7 +4979,7 @@ self.addEventListener('fetch', (event) => {
                 this.timerRemainingSeconds = this.timerTotalSeconds;
                 this._sessionStartedAt = null;
                 this.toast(this.isEn() ? 'Focus done! Break started.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အနားယူချိန် စတင်ပါပြီ။');
-                AppNative.notify('Study Sanctuary Pro', this.isEn() ? 'Focus done! Break started.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အနားယူချိန် စတင်ပါပြီ။');
+                AppNative.notify('Study TRT', this.isEn() ? 'Focus done! Break started.' : 'စာကျက်ချိန် ပြည့်ပါပြီ! အနားယူချိန် စတင်ပါပြီ။');
               } else {
                 this.timerPhase = 'focus';
                 this.timerTotalSeconds = this.state.pomodoroFocusMin * 60;
@@ -4400,18 +4987,17 @@ self.addEventListener('fetch', (event) => {
                 this._sessionStartedAt = Date.now();
                 this._sessionPeriod = this.currentPeriodKey();
                 this.toast(this.isEn() ? 'Break done! Back to focus.' : 'အနားယူချိန် ပြည့်ပါပြီ! ပြန်စတင်ပါမည်။');
-                AppNative.notify('Study Sanctuary Pro', this.isEn() ? 'Break done! Back to focus.' : 'အနားယူချိန် ပြည့်ပါပြီ! ပြန်စတင်ပါမည်။');
+                AppNative.notify('Study TRT', this.isEn() ? 'Break done! Back to focus.' : 'အနားယူချိန် ပြည့်ပါပြီ! ပြန်စတင်ပါမည်။');
               }
               this.syncTimerUI();
             } else {
               this.pauseTimer();
               this.toast(this.isEn() ? 'Session completed!' : 'အချိန်မှတ် ပြီးဆုံးပါပြီ!');
-              AppNative.notify('Study Sanctuary Pro', this.isEn() ? 'Study session completed!' : 'စာကျက်ချိန် ပြီးဆုံးပါပြီ!');
+              AppNative.notify('Study TRT', this.isEn() ? 'Study session completed!' : 'စာကျက်ချိန် ပြီးဆုံးပါပြီ!');
             }
           }
         }, 1000);
 
-        // Capture exact start timestamp for this focus session
         if (this.timerPhase === 'focus' && !this._sessionStartedAt) {
           this._sessionStartedAt = Date.now();
         }
@@ -4737,7 +5323,7 @@ self.addEventListener('fetch', (event) => {
           await audio.playCustom(trackId, srcUrl, isObj);
           AppNative.updateMediaSession({
             title: track.name,
-            artist: 'Study Sanctuary Pro',
+            artist: 'Study TRT',
             onPlay: () => { if (audio.customAudio) audio.customAudio.play().catch(() => {}); },
             onPause: () => { if (audio.customAudio) audio.customAudio.pause(); },
             onPrev: () => this.prevCustomSong(),
@@ -5120,9 +5706,7 @@ self.addEventListener('fetch', (event) => {
         if (subChipWrap) {
           const allChips = ['All', ...this.state.subjects.map(s => s.name)];
           subChipWrap.innerHTML = allChips.map(s => {
-            const cnt = s === 'All'
-              ? dateScoped.length
-              : dateScoped.filter(l => l.subject === s).length;
+            const cnt = s === 'All' ? dateScoped.length : dateScoped.filter(l => l.subject === s).length;
             const active = this.lessonSubFilter === s;
             const cls = active
               ? 'bg-emerald-600 text-white border-emerald-400 shadow'
@@ -5359,12 +5943,8 @@ self.addEventListener('fetch', (event) => {
           '<label class="cursor-pointer"><input type="radio" name="lf-period" value="' + p + '" ' + (l.period === p ? 'checked' : '') + ' class="peer hidden">'
           + '<div class="text-center py-2 px-2 rounded-xl border border-emerald-500/25 bg-black/15 font-bold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-400 transition">' + this.periodLabel(p) + '</div></label>'
         ).join('');
-        const modalTitle = isEdit
-          ? (isEn ? '✏️ Edit Lesson' : '✏️ သင်ခန်းစာ ပြင်မည်')
-          : (isEn ? '➕ New Lesson' : '➕ သင်ခန်းစာအသစ် ထည့်မည်');
-        const submitLbl = isEdit
-          ? (isEn ? 'Save Changes' : 'ပြင်ဆင်သိမ်းမည်')
-          : (isEn ? 'Add Lesson' : 'ထည့်သွင်းမည်');
+        const modalTitle = isEdit ? (isEn ? '✏️ Edit Lesson' : '✏️ သင်ခန်းစာ ပြင်မည်') : (isEn ? '➕ New Lesson' : '➕ သင်ခန်းစာအသစ် ထည့်မည်');
+        const submitLbl = isEdit ? (isEn ? 'Save Changes' : 'ပြင်ဆင်သိမ်းမည်') : (isEn ? 'Add Lesson' : 'ထည့်သွင်းမည်');
 
         this.modal(`
           <form onsubmit="app.saveLessonForm(event, '${escapeHtml(l.id || '')}')" class="space-y-3.5 text-xs">
@@ -5379,12 +5959,10 @@ self.addEventListener('fetch', (event) => {
                 <input id="lf-date" type="date" value="${escapeHtml(l.date || todayKey())}" required class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-emerald-500/25 font-bold outline-none">
               </label>
             </div>
-
             <div class="space-y-1">
               <span class="font-bold opacity-80">${isEn ? 'Time Period' : 'အချိန်ပိုင်း (မနက် / နေ့လည် / ည)'}</span>
               <div class="grid grid-cols-3 gap-2">${periodRadiosHtml}</div>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label class="space-y-1">
                 <span class="font-bold opacity-80">${isEn ? 'Chapter (Optional)' : 'အခန်း (Chapter)'}</span>
@@ -5395,12 +5973,10 @@ self.addEventListener('fetch', (event) => {
                 <input id="lf-number" type="text" value="${escapeHtml(l.number || '')}" placeholder="${isEn ? 'e.g. Ex 1.1 - 1.5' : 'ဥပမာ - နံပါတ် ၁၊ ၂'}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-emerald-500/25 outline-none">
               </label>
             </div>
-
             <label class="block space-y-1">
               <span class="font-bold opacity-80">${isEn ? 'Lesson Title *' : 'သင်ခန်းစာ ခေါင်းစဉ် *'}</span>
               <input id="lf-title" type="text" required value="${escapeHtml(l.title || '')}" placeholder="${isEn ? 'Enter lesson title...' : 'သင်ခန်းစာ ခေါင်းစဉ် ရေးပါ...'}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-emerald-500/25 font-bold outline-none focus:border-emerald-400">
             </label>
-
             <div class="space-y-1">
               <span class="font-bold opacity-80">${isEn ? 'Target Duration (H : M : S)' : 'သတ်မှတ်ချိန် (နာရီ : မိနစ် : စက္ကန့်)'}</span>
               <div class="grid grid-cols-3 gap-2">
@@ -5418,12 +5994,10 @@ self.addEventListener('fetch', (event) => {
                 </label>
               </div>
             </div>
-
             <label class="block space-y-1">
               <span class="font-bold opacity-80">${isEn ? 'Notes' : 'မှတ်စု'}</span>
               <textarea id="lf-note" rows="3" placeholder="${isEn ? 'Key points, formulas, or reminders...' : 'အရေးကြီး အချက်များ ရေးပါ...'}" class="w-full px-3 py-2 rounded-xl bg-black/20 border border-emerald-500/25 outline-none resize-none">${escapeHtml(l.note || '')}</textarea>
             </label>
-
             <div class="space-y-1.5">
               <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-500/20 text-sky-400 font-bold cursor-pointer hover:bg-sky-500/30">
                 📎 ${isEn ? 'Attach Images / PDFs / Files' : 'ပုံ / PDF / ဖိုင်များ တွဲမည်'}
@@ -5431,7 +6005,6 @@ self.addEventListener('fetch', (event) => {
               </label>
               <p id="lf-files-preview" class="text-[11px] opacity-75"></p>
             </div>
-
             <div class="flex justify-end gap-2 pt-2">
               <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl glass font-bold">${isEn ? 'Cancel' : 'ပယ်ဖျက်မည်'}</button>
               <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow">${submitLbl}</button>
@@ -5474,31 +6047,17 @@ self.addEventListener('fetch', (event) => {
         if (editId) {
           const existing = this.state.lessonsLog.find(x => x.id === editId);
           if (existing) {
-            existing.subject = sub;
-            existing.date = date;
-            existing.period = period;
-            existing.chapter = chapter;
-            existing.number = number;
-            existing.title = title;
-            existing.targetSeconds = targetSec;
-            existing.note = note;
+            existing.subject = sub; existing.date = date; existing.period = period;
+            existing.chapter = chapter; existing.number = number; existing.title = title;
+            existing.targetSeconds = targetSec; existing.note = note;
             existing.files = [...(existing.files || []), ...newMeta];
           }
         } else {
           this.state.lessonsLog.unshift({
             id: 'les_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            subject: sub,
-            date,
-            period,
-            chapter,
-            number,
-            title,
-            note,
-            targetSeconds: targetSec,
-            studiedSeconds: 0,
-            mastered: false,
-            files: newMeta,
-            createdAt: Date.now()
+            subject: sub, date, period, chapter, number, title, note,
+            targetSeconds: targetSec, studiedSeconds: 0, mastered: false,
+            files: newMeta, createdAt: Date.now()
           });
         }
 
@@ -5530,7 +6089,6 @@ self.addEventListener('fetch', (event) => {
         );
       },
 
-      // Bulk Upload Modal (Text lines OR multiple files)
       openBulkUploadModal(tab = 'files') {
         const isEn = this.isEn();
         this.bulkTab = tab === 'text' ? 'text' : 'files';
@@ -5642,9 +6200,7 @@ self.addEventListener('fetch', (event) => {
         const isEn = this.isEn();
         const unlocked = this.getUnlockedBadgesCount();
         const pct = Math.min(100, Math.round((unlocked / TOTAL_BADGES) * 100));
-        const achTitle = isEn
-          ? ('Achievement Badges (' + TOTAL_BADGES + ')')
-          : ('အောင်မြင်မှု တံဆိပ်များ (' + TOTAL_BADGES + ')');
+        const achTitle = isEn ? ('Achievement Badges (' + TOTAL_BADGES + ')') : ('အောင်မြင်မှု တံဆိပ်များ (' + TOTAL_BADGES + ')');
         const filterBtnsHtml = [
           { id: 'all', label: isEn ? 'All' : 'အားလုံး' },
           { id: 'unlocked', label: isEn ? 'Unlocked' : 'ရရှိပြီး' },
@@ -5670,11 +6226,8 @@ self.addEventListener('fetch', (event) => {
                 <p class="text-xs opacity-70">${pct}% ${isEn ? 'Unlocked' : 'ရရှိပြီး'}</p>
               </div>
             </div>
-
             <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">${filterBtnsHtml}</div>
-
             <input type="search" value="${escapeHtml(this.badgeSearch)}" oninput="app.onBadgeSearch(this.value)" placeholder="${isEn ? 'Search badge title or requirement...' : 'တံဆိပ်နာမည် သို့မဟုတ် လိုအပ်ချက် ရှာရန်...'}" class="w-full px-4 py-3 rounded-2xl glass border border-emerald-500/25 text-xs outline-none focus:border-emerald-400">
-
             <div id="badges-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
             <div id="badges-pagination" class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold pt-2"></div>
           </div>
@@ -5747,9 +6300,7 @@ self.addEventListener('fetch', (event) => {
           `;
         }).join('') : '<div class="col-span-full glass rounded-2xl p-8 text-center text-xs opacity-70">' + (isEn ? 'No badges match your filter.' : 'ရှာဖွေမှုနှင့် ကိုက်ညီသော တံဆိပ် မရှိပါ') + '</div>';
 
-        const pageLabel = isEn
-          ? ('Page ' + this.badgePage + ' / ' + totalPages)
-          : ('စာမျက်နှာ ' + this.badgePage + ' / ' + totalPages);
+        const pageLabel = isEn ? ('Page ' + this.badgePage + ' / ' + totalPages) : ('စာမျက်နှာ ' + this.badgePage + ' / ' + totalPages);
         pag.innerHTML = totalPages > 1 ? `
           <button type="button" onclick="app.setBadgePage(${this.badgePage - 1})" ${this.badgePage <= 1 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl glass disabled:opacity-40">‹ ${isEn ? 'Prev' : 'ရှေ့'}</button>
           <span class="px-3 opacity-80 tabular-nums">${pageLabel}</span>
@@ -5757,7 +6308,7 @@ self.addEventListener('fetch', (event) => {
         ` : '';
       },
 
-      // ---------- 5. ANALYTICS VIEW & COMPLETED ARCHIVE ----------
+      // ---------- 5. ANALYTICS VIEW & START/STOP SESSIONS ----------
       viewAnalytics() {
         const isEn = this.isEn();
         const totalSec = this.getTotalStudiedSeconds();
@@ -5766,7 +6317,6 @@ self.addEventListener('fetch', (event) => {
         const compPct = totalLes > 0 ? Math.round((completed.length / totalLes) * 100) : 0;
         const activeDays = Object.values(this.state.dailySecondsHistory).filter(v => v > 0).length;
 
-        // 7-day chart data
         const weekDays = [];
         let maxDaySec = 3600;
         for (let i = 6; i >= 0; i--) {
@@ -5776,7 +6326,6 @@ self.addEventListener('fetch', (event) => {
           weekDays.push({ dk, label: dk.slice(5), sec });
         }
 
-        // Subject stats aggregating lessons + direct-subject sessions
         const subMap = {};
         for (const s of this.state.subjects) {
           subMap[s.name] = { name: s.name, color: s.color, total: 0, mastered: 0, lessonSec: 0, directSec: 0 };
@@ -5793,7 +6342,6 @@ self.addEventListener('fetch', (event) => {
           subMap[ses.subjectName].directSec += Number(ses.seconds) || 0;
         }
 
-        // Period breakdown
         const periodSec = { morning: 0, afternoon: 0, night: 0 };
         for (const ses of this.state.sessions) {
           const p = ['morning', 'afternoon', 'night'].includes(ses.period) ? ses.period : 'morning';
@@ -5801,7 +6349,6 @@ self.addEventListener('fetch', (event) => {
         }
         const sumPeriod = Math.max(1, periodSec.morning + periodSec.afternoon + periodSec.night);
 
-        // Completed-lessons archive filtering
         const q = this.analyticsSearch.trim().toLowerCase();
         const filteredCompleted = completed.filter(l => {
           if (this.analyticsSubFilter !== 'All' && l.subject !== this.analyticsSubFilter) return false;
@@ -5961,7 +6508,6 @@ self.addEventListener('fetch', (event) => {
         `;
       },
 
-      // ---------- Study Session Start/Stop Timeline Helpers ----------
       getFilteredSessions() {
         const tk = todayKey();
         const yk = todayKey(-1);
@@ -6108,12 +6654,10 @@ self.addEventListener('fetch', (event) => {
                     <p class="font-bold text-sm truncate">${title}</p>
                   </div>
                   <div class="flex items-center gap-1 shrink-0 font-bold">
-                    <button type="button" onclick="app.openEditSessionModal('${sid}')" title="${isEn ? 'Edit session' : 'ပြင်မည်'}" class="p-1.5 rounded-lg bg-black/15 hover:bg-sky-500/20 text-sky-500 dark:text-sky-400 transition">✏️</button>
-                    <button type="button" onclick="app.confirmDeleteSession('${sid}')" title="${isEn ? 'Delete session' : 'ဖျက်မည်'}" class="p-1.5 rounded-lg bg-black/15 hover:bg-rose-500/20 text-rose-500 dark:text-rose-400 transition">🗑</button>
+                    <button type="button" onclick="app.openEditSessionModal('${sid}')" class="p-1.5 rounded-lg bg-black/15 hover:bg-sky-500/20 text-sky-500 dark:text-sky-400 transition">✏️</button>
+                    <button type="button" onclick="app.confirmDeleteSession('${sid}')" class="p-1.5 rounded-lg bg-black/15 hover:bg-rose-500/20 text-rose-500 dark:text-rose-400 transition">🗑</button>
                   </div>
                 </div>
-
-                <!-- Start -> Duration -> Stop Visual Timeline -->
                 <div class="rounded-2xl bg-black/20 border border-emerald-500/15 px-3.5 py-2.5">
                   <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
                     <div class="space-y-1 min-w-0">
@@ -6134,7 +6678,6 @@ self.addEventListener('fetch', (event) => {
                         ${endDayTag}
                       </div>
                     </div>
-
                     <div class="text-right px-3.5 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 shrink-0 ml-auto">
                       <p class="text-sm sm:text-base font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums leading-tight">${formatHHMMSS(ses.seconds)}</p>
                       <p class="text-[10px] font-bold opacity-80 mt-0.5">${isEn ? 'Studied' : 'စာလုပ်'} • ${fmtDurWords(ses.seconds, isEn)}</p>
@@ -6152,7 +6695,7 @@ self.addEventListener('fetch', (event) => {
           : '';
 
         const clearShortBtnHtml = shortCount > 0
-          ? `<button type="button" onclick="app.confirmClearShortSessions()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-400/35 text-[11px] font-bold hover:bg-amber-500/30 transition" title="${isEn ? 'Remove short accidental test logs under 10s' : '10 စက္ကန့်အောက် စမ်းနှိပ်မိသော မှတ်တမ်းများကို ရှင်းမည်'}">🧹 &lt;10s (${shortCount})</button>`
+          ? `<button type="button" onclick="app.confirmClearShortSessions()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-400/35 text-[11px] font-bold hover:bg-amber-500/30 transition">🧹 &lt;10s (${shortCount})</button>`
           : '';
 
         const subtitleText = isEn
@@ -6171,7 +6714,6 @@ self.addEventListener('fetch', (event) => {
               <button type="button" onclick="app.exportSessionsCSV()" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white shadow hover:opacity-90">⬇ CSV</button>
             </div>
           </div>
-
           <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
             <button type="button" onclick="app.setSessionDateFilter('all')" class="px-3 py-1 rounded-full border transition ${dateChipCls('all')}">${isEn ? 'All' : 'အားလုံး'}</button>
             <button type="button" onclick="app.setSessionDateFilter('today')" class="px-3 py-1 rounded-full border transition ${dateChipCls('today')}">${isEn ? 'Today' : 'ယနေ့'}</button>
@@ -6180,12 +6722,8 @@ self.addEventListener('fetch', (event) => {
           </div>
           ${datePickerBarHtml}
           <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">${subChipsHtml}</div>
-
           ${summaryAndBarHtml}
-
-          <div class="space-y-2.5 max-h-[34rem] overflow-y-auto pr-1">
-            ${cardsHtml}
-          </div>
+          <div class="space-y-2.5 max-h-[34rem] overflow-y-auto pr-1">${cardsHtml}</div>
           ${loadMoreHtml}
         `;
       },
@@ -6236,14 +6774,8 @@ self.addEventListener('fetch', (event) => {
           ? todayKey(-1)
           : (this.sessionDateFilter === 'date' ? this.sessionSelectedDate : todayKey());
         this._openSessionFormModal({
-          id: '',
-          date: defDate,
-          startedAt: now - 45 * 60 * 1000,
-          endedAt: now,
-          subjectName: '',
-          lessonTitle: '',
-          period: this.currentPeriodKey(),
-          note: ''
+          id: '', date: defDate, startedAt: now - 45 * 60 * 1000, endedAt: now,
+          subjectName: '', lessonTitle: '', period: this.currentPeriodKey(), note: ''
         });
       },
 
@@ -6282,7 +6814,6 @@ self.addEventListener('fetch', (event) => {
                 </select>
               </label>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label class="space-y-1">
                 <span class="font-bold text-emerald-500 dark:text-emerald-400">● ${isEn ? 'Start Time (H:M:S)' : 'စတင်ချိန် (နာရီ:မိနစ်:စက္ကန့်)'}</span>
@@ -6293,9 +6824,7 @@ self.addEventListener('fetch', (event) => {
                 <input id="sf-end" type="time" step="1" required value="${escapeHtml(endVal)}" oninput="app.previewSessionModalDuration()" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-rose-400/35 font-bold tabular-nums outline-none focus:border-rose-400">
               </label>
             </div>
-
             <div id="sf-dur-preview" class="rounded-2xl px-3.5 py-2.5 bg-emerald-500/15 border border-emerald-500/30 text-center font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300"></div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label class="space-y-1">
                 <span class="font-bold opacity-80">${isEn ? 'Subject' : 'ဘာသာရပ်'}</span>
@@ -6306,12 +6835,10 @@ self.addEventListener('fetch', (event) => {
                 <input id="sf-title" type="text" maxlength="120" value="${escapeHtml(ses.lessonTitle || '')}" placeholder="${isEn ? 'e.g. Chapter 2 review' : 'ဥပမာ - အခန်း (၂) ပြန်လှန်'}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-emerald-500/25 outline-none focus:border-emerald-400">
               </label>
             </div>
-
             <label class="block space-y-1">
               <span class="font-bold opacity-80">${isEn ? 'Note (Optional)' : 'မှတ်ချက် (မထည့်လဲရ)'}</span>
               <textarea id="sf-note" rows="2" placeholder="${isEn ? 'What did you complete in this session?' : 'ဒီအချိန်အတွင်း ဘာတွေပြီးစီးခဲ့လဲ ရေးထားနိုင်ပါတယ်...'}" class="w-full px-3 py-2 rounded-xl bg-black/20 border border-emerald-500/25 outline-none resize-none">${escapeHtml(ses.note || '')}</textarea>
             </label>
-
             <div class="flex justify-end gap-2 pt-1 font-bold">
               <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl glass">${isEn ? 'Cancel' : 'ပယ်ဖျက်မည်'}</button>
               <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white shadow hover:opacity-90">${isEdit ? (isEn ? 'Save Changes' : 'ပြင်ဆင်သိမ်းမည်') : (isEn ? 'Add Session' : 'ထည့်သွင်းမည်')}</button>
@@ -6378,27 +6905,15 @@ self.addEventListener('fetch', (event) => {
             const les = this.state.lessonsLog.find(l => l.id === ses.lessonId);
             if (les) les.studiedSeconds = Math.max(0, (Number(les.studiedSeconds) || 0) - oldSec + newSec);
           }
-          ses.date = date;
-          ses.period = ['morning', 'afternoon', 'night'].includes(period) ? period : 'morning';
-          ses.subjectName = subjectName;
-          ses.lessonTitle = lessonTitle;
-          ses.note = note;
-          ses.startedAt = startedAt;
-          ses.endedAt = endedAt;
-          ses.seconds = newSec;
+          ses.date = date; ses.period = ['morning', 'afternoon', 'night'].includes(period) ? period : 'morning';
+          ses.subjectName = subjectName; ses.lessonTitle = lessonTitle; ses.note = note;
+          ses.startedAt = startedAt; ses.endedAt = endedAt; ses.seconds = newSec;
         } else {
           this.state.dailySecondsHistory[date] = (Number(this.state.dailySecondsHistory[date]) || 0) + newSec;
           this.state.sessions.unshift({
             id: 'ses_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            date,
-            period: ['morning', 'afternoon', 'night'].includes(period) ? period : 'morning',
-            subjectName,
-            lessonId: null,
-            lessonTitle,
-            note,
-            seconds: newSec,
-            startedAt,
-            endedAt
+            date, period: ['morning', 'afternoon', 'night'].includes(period) ? period : 'morning',
+            subjectName, lessonId: null, lessonTitle, note, seconds: newSec, startedAt, endedAt
           });
         }
 
@@ -6470,23 +6985,15 @@ self.addEventListener('fetch', (event) => {
       exportSessionsCSV() {
         const isEn = this.isEn();
         const list = this.getFilteredSessions();
-        if (!list.length) {
-          return this.toast(isEn ? 'No study sessions to export.' : 'ထုတ်ယူရန် စာကျက်မှတ်တမ်း မရှိသေးပါ။', 'warn');
-        }
+        if (!list.length) return this.toast(isEn ? 'No study sessions to export.' : 'ထုတ်ယူရန် စာကျက်မှတ်တမ်း မရှိသေးပါ။', 'warn');
         const headers = ['Date', 'Start Time', 'Stop Time', 'Duration (HH:MM:SS)', 'Minutes', 'Period', 'Subject', 'Title', 'Note'];
         const rows = list.map(s => {
           const sStart = Number(s.startedAt) || (Number(s.endedAt) - (Number(s.seconds) || 0) * 1000);
           const sEnd = Number(s.endedAt) || (sStart + (Number(s.seconds) || 0) * 1000);
           return [
-            csvCell(s.date),
-            csvCell(fmtMmtTime(sStart)),
-            csvCell(fmtMmtTime(sEnd)),
-            csvCell(formatHHMMSS(s.seconds)),
-            csvCell((Number(s.seconds) / 60).toFixed(2)),
-            csvCell(s.period),
-            csvCell(s.subjectName || ''),
-            csvCell(s.lessonTitle || ''),
-            csvCell(s.note || '')
+            csvCell(s.date), csvCell(fmtMmtTime(sStart)), csvCell(fmtMmtTime(sEnd)),
+            csvCell(formatHHMMSS(s.seconds)), csvCell((Number(s.seconds) / 60).toFixed(2)),
+            csvCell(s.period), csvCell(s.subjectName || ''), csvCell(s.lessonTitle || ''), csvCell(s.note || '')
           ].join(',');
         });
         const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
@@ -6527,20 +7034,11 @@ self.addEventListener('fetch', (event) => {
       exportCompletedCSV() {
         const isEn = this.isEn();
         const completed = this.state.lessonsLog.filter(l => l.mastered);
-        if (!completed.length) {
-          return this.toast(isEn ? 'No completed lessons to export.' : 'ထုတ်ယူရန် ကျက်ပြီးသင်ခန်းစာ မရှိသေးပါ။', 'warn');
-        }
+        if (!completed.length) return this.toast(isEn ? 'No completed lessons to export.' : 'ထုတ်ယူရန် ကျက်ပြီးသင်ခန်းစာ မရှိသေးပါ။', 'warn');
         const headers = ['Subject', 'Date', 'Period', 'Chapter', 'Number', 'Title', 'Studied Time', 'Target Time', 'Note'];
         const rows = completed.map(l => [
-          csvCell(l.subject),
-          csvCell(l.date),
-          csvCell(l.period),
-          csvCell(l.chapter),
-          csvCell(l.number),
-          csvCell(l.title),
-          csvCell(formatHHMMSS(l.studiedSeconds)),
-          csvCell(formatHHMMSS(l.targetSeconds)),
-          csvCell(l.note)
+          csvCell(l.subject), csvCell(l.date), csvCell(l.period), csvCell(l.chapter), csvCell(l.number),
+          csvCell(l.title), csvCell(formatHHMMSS(l.studiedSeconds)), csvCell(formatHHMMSS(l.targetSeconds)), csvCell(l.note)
         ].join(','));
         const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -6586,6 +7084,9 @@ self.addEventListener('fetch', (event) => {
         const nativeInstallSettingsBtn = (this._deferredInstallPrompt && !this._isStandaloneApp)
           ? '<button type="button" onclick="app.triggerNativeInstall()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow hover:opacity-90">⚡ ' + (isEn ? 'Install App Now' : 'ယခု App သွင်းမည်') + '</button>'
           : '';
+        const creditIconHtml = this._appIcon192
+          ? '<img src="' + this._appIcon192 + '" alt="Study TRT" class="w-11 h-11 rounded-2xl shadow shrink-0" />'
+          : '<div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-xl shadow shrink-0">📚</div>';
 
         return `
           <div class="max-w-2xl mx-auto space-y-5">
@@ -6614,7 +7115,6 @@ self.addEventListener('fetch', (event) => {
                 <h3 class="font-bold text-base">🎨 ${isEn ? 'Appearance & Language' : 'ပုံစံ နှင့် ဘာသာစကား'}</h3>
                 <button type="button" onclick="app.resetAppearance()" class="px-3 py-1.5 rounded-xl glass text-xs font-bold hover:bg-emerald-500/15">↺ ${isEn ? 'Reset' : 'မူလအတိုင်း'}</button>
               </div>
-
               <div class="space-y-1.5 text-xs">
                 <p class="font-bold opacity-80">${isEn ? 'Language' : 'ဘာသာစကား'}</p>
                 <div class="flex flex-wrap gap-2 font-bold">
@@ -6622,17 +7122,13 @@ self.addEventListener('fetch', (event) => {
                   <button type="button" onclick="app.setLanguage('en')" class="px-4 py-2 rounded-xl border transition ${isEn ? 'bg-emerald-600 text-white border-emerald-400 shadow' : 'glass border-emerald-500/25 opacity-80 hover:opacity-100'}">GB English</button>
                 </div>
               </div>
-
               <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-500/15 text-xs">
                 <label class="flex items-center gap-2 font-bold cursor-pointer">
                   <input type="checkbox" ${this.state.syncColors ? 'checked' : ''} onchange="app.toggleSyncColors(this.checked)" class="accent-emerald-500 w-4 h-4">
                   <span>${isEn ? 'Use same colour for Theme & Background' : 'Theme နှင့် Background အရောင်တူထားမည်'}</span>
                 </label>
-                <button type="button" onclick="app.applySameColorsNow()" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/35 font-bold hover:bg-emerald-600/30 transition">
-                  🔗 Same Colours
-                </button>
+                <button type="button" onclick="app.applySameColorsNow()" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/35 font-bold hover:bg-emerald-600/30 transition">🔗 Same Colours</button>
               </div>
-
               <div class="space-y-2 pt-2 border-t border-emerald-500/15 text-xs">
                 <p class="font-bold opacity-80">${isEn ? 'Theme (Sidebar)' : 'Theme (ဘေးဘောင်)'}</p>
                 <div class="flex flex-wrap items-center gap-2 font-bold">
@@ -6647,7 +7143,6 @@ self.addEventListener('fetch', (event) => {
                   ${removeSidebarBtnHtml}
                 </div>
               </div>
-
               <div class="space-y-2 pt-2 border-t border-emerald-500/15 text-xs">
                 <p class="font-bold opacity-80">${isEn ? 'Background' : 'Background (နောက်ခံ)'}</p>
                 <div class="flex flex-wrap items-center gap-2 font-bold">
@@ -6710,22 +7205,29 @@ self.addEventListener('fetch', (event) => {
 
             <div class="glass rounded-3xl p-5 space-y-4 text-xs border border-teal-500/30">
               <div>
-                <h3 class="font-bold text-base">📲 ${isEn ? 'Download & Install App (Laptop & Phone)' : 'App ဒေါင်းလုဒ် နှင့် သွင်းယူရန် (Laptop နှင့် ဖုန်း)'}</h3>
-                <p class="opacity-75 mt-1 leading-relaxed">${isEn ? 'Download Study Sanctuary Pro as an offline .html app file or real PWA files (manifest.json, sw.js, icons) to install on Windows, Mac, Android, and iPhone/iPad.' : 'Study Sanctuary Pro ကို Offline .html ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်နိုင်သလို တကယ့် App အဖြစ် သွင်းယူရန် manifest.json, sw.js နှင့် icon များကိုလည်း ထုတ်ယူနိုင်ပါသည်။'}</p>
+                <h3 class="font-bold text-base">📲 ${isEn ? 'Offline App, Updates & Install (v' + APP_VERSION + ')' : 'Offline App၊ Code Update နှင့် သွင်းယူရန် (v' + APP_VERSION + ')'}</h3>
+                <p class="opacity-75 mt-1 leading-relaxed">${isEn ? 'Study TRT opens instantly offline from cache. Only when you are online does it check GitHub/Render for new code updates — your lessons, notes, and songs are never erased by an update.' : 'Study TRT ကို Offline တွင် Cache ထဲမှ ချက်ချင်းဖွင့်သုံးနိုင်ပြီး Online ဖြစ်မှသာ GitHub/Render ပေါ်က Code အသစ်များကို စစ်ဆေး Update လုပ်ပေးပါသည်။ (Update လုပ်သော်လည်း သင်ခန်းစာ၊ မှတ်စုနှင့် သီချင်းများ မပျောက်ပါ)'}</p>
               </div>
+              <div data-pwa-status-box>${this.renderPwaStatusHtml()}</div>
               <div class="flex flex-wrap items-center gap-2 font-bold">
                 ${nativeInstallSettingsBtn}
-                <button type="button" onclick="app.downloadAppHtmlFile(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white shadow hover:opacity-90">⬇ ${isEn ? 'Download App (.html)' : 'App (.html) ဒေါင်းမည်'}</button>
-                <button type="button" onclick="app.openInstallModal('laptop')" class="px-3.5 py-2.5 rounded-xl glass border border-emerald-500/30 hover:bg-emerald-500/15">💻 ${isEn ? 'Laptop Guide' : 'Laptop နည်းလမ်း'}</button>
-                <button type="button" onclick="app.openInstallModal('phone')" class="px-3.5 py-2.5 rounded-xl glass border border-teal-500/30 hover:bg-teal-500/15">📱 ${isEn ? 'Phone Guide' : 'ဖုန်း နည်းလမ်း'}</button>
+                <button type="button" onclick="app.checkForAppUpdate(true)" class="px-3.5 py-2.5 rounded-xl bg-sky-600 text-white shadow hover:opacity-90">🔄 ${isEn ? 'Check for Updates' : 'Update စစ်မည်'}</button>
+                <button type="button" onclick="app.warmOfflineCacheNow()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600/25 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-600/35">📥 ${isEn ? 'Save for Offline' : 'Offline အတွက် သိမ်းမည်'}</button>
+                <button type="button" onclick="app.downloadAppHtmlFile(true)" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 text-white shadow hover:opacity-90">⬇ ${isEn ? 'App (.html)' : 'App (.html)'}</button>
+                <button type="button" onclick="app.openInstallModal('laptop')" class="px-3 py-2.5 rounded-xl glass border border-emerald-500/30 hover:bg-emerald-500/15">💻 ${isEn ? 'Laptop' : 'Laptop'}</button>
+                <button type="button" onclick="app.openInstallModal('phone')" class="px-3 py-2.5 rounded-xl glass border border-teal-500/30 hover:bg-teal-500/15">📱 ${isEn ? 'Phone' : 'ဖုန်း'}</button>
               </div>
-              <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-emerald-500/15 font-bold">
+              <label class="flex items-center gap-2 font-bold cursor-pointer pt-2 border-t border-emerald-500/15">
+                <input type="checkbox" ${this.state.autoApplyUpdate ? 'checked' : ''} onchange="app.toggleAutoApplyUpdate(this.checked)" class="accent-sky-500 w-4 h-4">
+                <span>${isEn ? 'Auto-update when online (only when timer is stopped)' : 'Online ဖြစ်ချိန် အလိုအလျောက် Update လုပ်မည် (Timer ရပ်ချိန်မှ)'}</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-emerald-500/15 font-bold">
                 <button type="button" onclick="app.downloadManifestJson()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">📄 manifest.json</button>
-                <button type="button" onclick="app.downloadServiceWorkerJs()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">⚙ sw.js</button>
+                <button type="button" onclick="app.downloadServiceWorkerJs()" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">⚙ sw.js (v${APP_VERSION})</button>
                 <button type="button" onclick="app.downloadAppIconPng(192)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-192.png</button>
                 <button type="button" onclick="app.downloadAppIconPng(512)" class="px-3 py-1.5 rounded-xl bg-black/20 border border-emerald-500/25 hover:bg-emerald-500/20">🖼 icon-512.png</button>
               </div>
-              <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-emerald-500/15">
+              <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-emerald-500/15">
                 <label class="flex items-center gap-2 font-bold cursor-pointer">
                   <input type="checkbox" ${this.state.wakeLockEnabled ? 'checked' : ''} onchange="app.toggleWakeLockPref(this.checked)" class="accent-emerald-500 w-4 h-4">
                   <span>${isEn ? 'Keep screen awake while timer runs' : 'Timer Run နေချိန် Screen မပိတ်စေရန်'}</span>
@@ -6740,12 +7242,10 @@ self.addEventListener('fetch', (event) => {
                 <h3 class="font-bold text-base">💾 Backup / Restore</h3>
                 <p class="opacity-75 mt-1 leading-relaxed">${backupSummaryText}</p>
               </div>
-
               <div class="flex flex-wrap gap-2 font-bold">
                 <button type="button" onclick="app.openSaveCodeModal('save')" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white shadow hover:opacity-90">🔑 ${isEn ? 'Create Save Code (.ssp)' : 'Save Code (.ssp) ထုတ်မည်'}</button>
                 <button type="button" onclick="app.openSaveCodeModal('restore')" class="px-4 py-2.5 rounded-xl bg-teal-600 text-white shadow hover:opacity-90">📥 ${isEn ? 'Restore Save Code' : 'Save Code ပြန်ထည့်မည်'}</button>
               </div>
-
               <div class="pt-3 border-t border-emerald-500/15 space-y-3">
                 <label class="flex items-center gap-2 font-bold cursor-pointer">
                   <input id="set-json-media" type="checkbox" checked class="accent-emerald-500 w-4 h-4">
@@ -6759,6 +7259,14 @@ self.addEventListener('fetch', (event) => {
                   </label>
                   <button type="button" onclick="app.confirmResetAll()" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white shadow hover:opacity-90">🗑 ${isEn ? 'Reset All' : 'အားလုံးဖျက်မည်'}</button>
                 </div>
+              </div>
+            </div>
+
+            <div class="glass rounded-3xl p-5 flex items-center gap-3.5 text-xs border border-emerald-500/25">
+              ${creditIconHtml}
+              <div class="min-w-0 space-y-0.5">
+                <p class="font-extrabold text-sm">Study TRT <span class="text-[11px] font-bold opacity-60">v${APP_VERSION}</span></p>
+                <p class="opacity-85 font-semibold">${isEn ? 'Built by Thu Ra Tun.' : 'Thu Ra Tun မှတည်ဆောက်ထားသည်။'}</p>
               </div>
             </div>
           </div>
@@ -6985,7 +7493,7 @@ self.addEventListener('fetch', (event) => {
         const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `study-sanctuary-backup-${todayKey()}.ssp`;
+        a.download = `study-trt-backup-${todayKey()}.ssp`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
         this.toast(isEn ? '.ssp file downloaded!' : '.ssp ဖိုင် ဒေါင်းလုဒ်ပြီးပါပြီ!');
@@ -7050,26 +7558,16 @@ self.addEventListener('fetch', (event) => {
               if (isAudio) {
                 if (blob && blob.size > 0) {
                   await FileStore.put({
-                    id,
-                    name: rec.name || 'Track',
-                    fileName: rec.fileName || 'audio.mp3',
-                    type: mime,
-                    size: blob.size,
-                    blob,
-                    createdAt: Number(rec.createdAt) || Date.now()
+                    id, name: rec.name || 'Track', fileName: rec.fileName || 'audio.mp3',
+                    type: mime, size: blob.size, blob, createdAt: Number(rec.createdAt) || Date.now()
                   });
                   restoredMedia++;
                 }
               } else {
                 await FileStore.put({
-                  id,
-                  name: rec.name || rec.fileName || 'file',
-                  fileName: rec.fileName || rec.name || 'file',
-                  type: mime,
-                  size: blob ? blob.size : (Number(rec.size) || 0),
-                  blob: blob || null,
-                  dataUrl: String(rec.dataUrl),
-                  createdAt: Number(rec.createdAt) || Date.now()
+                  id, name: rec.name || rec.fileName || 'file', fileName: rec.fileName || rec.name || 'file',
+                  type: mime, size: blob ? blob.size : (Number(rec.size) || 0),
+                  blob: blob || null, dataUrl: String(rec.dataUrl), createdAt: Number(rec.createdAt) || Date.now()
                 });
                 restoredMedia++;
               }
@@ -7107,7 +7605,7 @@ self.addEventListener('fetch', (event) => {
           const blob = new Blob([JSON.stringify(payload)], { type: 'application/json;charset=utf-8' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `study-sanctuary-backup-${todayKey()}.json`;
+          a.download = `study-trt-backup-${todayKey()}.json`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 1500);
           if (this.tab === 'settings') this.switchTab('settings');
@@ -7177,6 +7675,10 @@ self.addEventListener('fetch', (event) => {
       app.toast(app.isEn() ? 'App installed successfully!' : 'App သွင်းယူပြီးပါပြီ!');
     });
 
+    // Live Online / Offline detection (checks updates only when coming back online)
+    window.addEventListener('online', () => app.onNetworkStatusChange(true));
+    window.addEventListener('offline', () => app.onNetworkStatusChange(false));
+
     // Persist any unlogged focus seconds when leaving or refreshing the tab
     window.addEventListener('beforeunload', () => {
       try {
@@ -7185,10 +7687,38 @@ self.addEventListener('fetch', (event) => {
       } catch (e) {}
     });
 
-    // Re-acquire Wake Lock when returning to a running focus timer
+    // Re-acquire Wake Lock & gently check updates (throttled to every 5 mins) when returning online
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && app.timerRunning && app.state.wakeLockEnabled) {
-        AppNative.keepScreenAwake(true);
+      if (document.visibilityState === 'visible') {
+        if (app.timerRunning && app.state.wakeLockEnabled) {
+          AppNative.keepScreenAwake(true);
+        }
+        if (AppNative.isOnline() && AppNative.isHttpOrigin() && (Date.now() - app._lastUpdateCheckAt) > 5 * 60 * 1000) {
+          app.checkForAppUpdate(false);
+        }
+      }
+    });
+
+    // Helpful Laptop Keyboard Shortcuts (safely ignored while typing or when a modal is open)
+    document.addEventListener('keydown', (e) => {
+      const tag = String(e.target?.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+      const modalOpen = !document.getElementById('modal-root')?.classList.contains('hidden');
+      if (modalOpen) {
+        if (e.key === 'Escape') app.closeModal();
+        return;
+      }
+      if (e.code === 'Space' && app.tab === 'timer') {
+        e.preventDefault();
+        app.toggleTimerPause();
+        return;
+      }
+      if (e.altKey) {
+        const map = { '1': 'dashboard', '2': 'timer', '3': 'lessons', '4': 'achievements', '5': 'analytics', '6': 'settings' };
+        if (map[e.key]) {
+          e.preventDefault();
+          app.switchTab(map[e.key]);
+        }
       }
     });
 
